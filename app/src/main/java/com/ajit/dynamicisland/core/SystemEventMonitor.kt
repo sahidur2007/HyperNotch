@@ -105,9 +105,20 @@ class SystemEventMonitor(private val ctx: Context, private val prefs: Prefs) {
                     val on = i.getBooleanExtra("state", false)
                     show("Airplane mode", if (on) "On" else "Off", if (on) "On" else "Off", R.drawable.ic_airplane, if (on) Colors.ORANGE else Colors.GRAY)
                 }
+                ACTION_VOLUME_CHANGED -> {
+                    val stream = i.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, -1)
+                    val level = i.getIntExtra(EXTRA_VOLUME_STREAM_VALUE, -1)
+                    val prev = i.getIntExtra(EXTRA_PREV_VOLUME_STREAM_VALUE, -1)
+                    if (stream in MONITORED_STREAMS && level >= 0 && level != prev && lastVolumeByStream[stream] != level) {
+                        lastVolumeByStream[stream] = level
+                        showVolume(stream, level)
+                    }
+                }
             }
         }
     }
+
+    private val lastVolumeByStream = HashMap<Int, Int>()
 
     private var lastBtName: String? = null
     private var lastBtAt = 0L
@@ -313,8 +324,12 @@ class SystemEventMonitor(private val ctx: Context, private val prefs: Prefs) {
             addAction(ACTION_HOTSPOT_CLIENT_MTK)
             addAction(ACTION_HOTSPOT_CONNECTION)
             addAction(ACTION_NFC)
+            addAction(ACTION_VOLUME_CHANGED)
         }
         lastRinger = audioManager.ringerMode
+        MONITORED_STREAMS.forEach { s ->
+            lastVolumeByStream[s] = try { audioManager.getStreamVolume(s) } catch (_: Exception) { -1 }
+        }
         ContextCompat.registerReceiver(ctx, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
         try { cm?.registerDefaultNetworkCallback(netCallback) } catch (_: Exception) {}
         try { cameraManager.registerAvailabilityCallback(cameraCallback, handler) } catch (_: Exception) {}
@@ -355,6 +370,37 @@ class SystemEventMonitor(private val ctx: Context, private val prefs: Prefs) {
         else show("Not charging", "Battery $pct", pct, R.drawable.ic_battery, Colors.GRAY, 2000)
     }
 
+    private fun showVolume(stream: Int, level: Int) {
+        if (!prefs.fSystem) return
+        val max = try { audioManager.getStreamMaxVolume(stream) } catch (_: Exception) { 15 }.coerceAtLeast(1)
+        val frac = (level.toFloat() / max).coerceIn(0f, 1f)
+        val pct = (frac * 100f).toInt()
+        val label = when (stream) {
+            AudioManager.STREAM_RING -> "Ring volume"
+            AudioManager.STREAM_ALARM -> "Alarm volume"
+            AudioManager.STREAM_VOICE_CALL -> "Call volume"
+            else -> "Media volume"
+        }
+        val iconRes = when {
+            level <= 0 -> R.drawable.ic_bell_off
+            stream == AudioManager.STREAM_ALARM -> R.drawable.ic_alarm
+            stream == AudioManager.STREAM_RING -> R.drawable.ic_bell
+            stream == AudioManager.STREAM_VOICE_CALL -> R.drawable.ic_phone
+            else -> R.drawable.ic_volume
+        }
+        val accent = if (level <= 0) Colors.GRAY else Colors.BLUE
+        val now = System.currentTimeMillis()
+        IslandRepository.upsert(
+            IslandActivity(
+                id = VOLUME_ID, kind = Kind.SYSTEM, packageName = ctx.packageName,
+                title = label, text = if (level <= 0) "Muted" else "$pct%",
+                icon = ContextCompat.getDrawable(ctx, iconRes), tintIcon = true,
+                accent = accent, compactText = "$pct%", progress = frac,
+                peek = false, expiresAt = now + 1850L, contentHash = stream * 1000 + level,
+            )
+        )
+    }
+
     private fun show(title: String, text: String, compact: String, iconRes: Int, accent: Int, ms: Long = 2800, progress: Float = -1f) {
         if (!prefs.fSystem) return
         val now = System.currentTimeMillis()
@@ -370,6 +416,7 @@ class SystemEventMonitor(private val ctx: Context, private val prefs: Prefs) {
     companion object {
         const val HOTSPOT_ID = "sys:hotspot"
         const val UNLOCK_ID = "sys:unlock"
+        const val VOLUME_ID = "sys:volume"
         // Not in the public SDK but broadcast by the system on Android 12-16.
         const val ACTION_BT_BATTERY = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
         const val EXTRA_BT_BATTERY = "android.bluetooth.device.extra.BATTERY_LEVEL"
@@ -379,5 +426,15 @@ class SystemEventMonitor(private val ctx: Context, private val prefs: Prefs) {
         const val ACTION_HOTSPOT_CONNECTION = "android.net.wifi.WIFI_AP_CONNECTION_CHANGED"
         const val ACTION_NFC = "android.nfc.action.ADAPTER_STATE_CHANGED"
         const val EXTRA_NFC_STATE = "android.nfc.extra.ADAPTER_STATE"
+        const val ACTION_VOLUME_CHANGED = "android.media.VOLUME_CHANGED_ACTION"
+        const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
+        const val EXTRA_VOLUME_STREAM_VALUE = "android.media.EXTRA_VOLUME_STREAM_VALUE"
+        const val EXTRA_PREV_VOLUME_STREAM_VALUE = "android.media.EXTRA_PREV_VOLUME_STREAM_VALUE"
+        val MONITORED_STREAMS = setOf(
+            AudioManager.STREAM_MUSIC,
+            AudioManager.STREAM_RING,
+            AudioManager.STREAM_ALARM,
+            AudioManager.STREAM_VOICE_CALL,
+        )
     }
 }

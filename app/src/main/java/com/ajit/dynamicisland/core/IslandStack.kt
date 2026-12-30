@@ -12,23 +12,31 @@ package com.ajit.dynamicisland.core
  * Tapping the circle makes [bubble] the primary, so repeated taps walk through every
  * running activity in priority order and wrap around. Pure Kotlin so it is unit-tested.
  */
-data class IslandStack<T>(val primary: T?, val bubble: T?, val hidden: Int, val all: List<T>) {
+data class IslandStack<T>(
+    val primary: T?,
+    val bubble: T?,
+    val hidden: Int,
+    val all: List<T>,
+    /** Third running activity, shown in the left side bubble when 3+ activities run. */
+    val leftBubble: T? = null,
+) {
     val count get() = all.size
 
     companion object {
         /** How many rows the long-press list shows. */
-        const val LIST_MAX = 4
+        const val LIST_MAX = 6
 
         /**
          * @param ordered visible activities, highest priority first (without any user choice applied).
          * @param preferredId the activity the user switched to, if it is still running.
          */
         fun <T> arrange(ordered: List<T>, preferredId: String?, id: (T) -> String): IslandStack<T> {
-            if (ordered.isEmpty()) return IslandStack(null, null, 0, emptyList())
+            if (ordered.isEmpty()) return IslandStack(null, null, 0, emptyList(), null)
             val i = ordered.indexOfFirst { id(it) == preferredId }.coerceAtLeast(0)
             val primary = ordered[i]
-            val bubble = if (ordered.size > 1) ordered[(i + 1) % ordered.size] else null
-            return IslandStack(primary, bubble, (ordered.size - 2).coerceAtLeast(0), ordered)
+            val right = if (ordered.size > 1) ordered[(i + 1) % ordered.size] else null
+            val left = if (ordered.size > 2) ordered[(i + 2) % ordered.size] else null
+            return IslandStack(primary, right, (ordered.size - 3).coerceAtLeast(0), ordered, left)
         }
 
         /**

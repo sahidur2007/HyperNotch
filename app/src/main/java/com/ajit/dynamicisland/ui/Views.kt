@@ -148,33 +148,25 @@ class EqualizerView(ctx: Context) : View(ctx) {
 }
 
 /**
- * Face-unlock-inspired animated padlock + emerald scan ring (HyperOS + iOS Dynamic Island).
- * Plays a crisp scan arc sweep, lifts and pivots open the shackle, then bounces the completed ring.
+ * Apple Face ID-inspired unlock animation matching the attached reference glyph:
+ * 1) Crisp white rounded corner brackets framing two capsule eyes, L-nose, and smiling arc.
+ * 2) Corner brackets subtly tighten & morph into an emerald-green circle.
+ * 3) A crisp checkmark draws inside the circle with a subtle pop-bounce and emerald halo.
  */
 class FaceUnlockView(ctx: Context) : View(ctx) {
-    private val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
-    }
-    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
     }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
-    private val lockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
-    private val shacklePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
-    }
     private val oval = RectF()
-    private val rect = RectF()
     private val path = android.graphics.Path()
 
     private var p = 0f
     private val anim = ValueAnimator.ofFloat(0f, 1f).apply {
-        duration = 920L
-        interpolator = android.view.animation.DecelerateInterpolator(1.3f)
+        duration = 1050L
+        interpolator = android.view.animation.DecelerateInterpolator(1.1f)
         addUpdateListener { p = it.animatedValue as Float; invalidate() }
     }
 
@@ -205,84 +197,123 @@ class FaceUnlockView(ctx: Context) : View(ctx) {
     override fun onDraw(canvas: Canvas) {
         val w = width.toFloat()
         val h = height.toFloat()
-        val minDim = minOf(w, h)
-        if (minDim <= 0f) return
-
+        val m = minOf(w, h)
+        if (m <= 0f) return
         val cx = w / 2f
         val cy = h / 2f
-        val stroke = (minDim * 0.085f).coerceAtLeast(1.5f)
-        val radius = (minDim - stroke) * 0.44f
+        val sw = (m * 0.088f).coerceAtLeast(1.5f)
+        val half = (m - sw) * 0.39f
 
-        // Subtle emerald halo pulsing softly at unlock moment
-        val glowAlpha = when {
-            p < 0.35f -> (p / 0.35f) * 0.24f
-            p < 0.72f -> 0.24f + ((p - 0.35f) / 0.37f) * 0.20f
-            else -> 0.44f * (1f - ((p - 0.72f) / 0.28f) * 0.55f)
+        // Soft emerald halo blooms as Face ID succeeds
+        val haloProgress = ((p - 0.44f) / 0.36f).coerceIn(0f, 1f)
+        if (haloProgress > 0f) {
+            val a = (haloProgress * (1f - (p - 0.78f).coerceAtLeast(0f) * 1.4f)).coerceIn(0f, 1f) * 0.34f
+            glowPaint.color = (color and 0x00FFFFFF) or (((a * 255).toInt()) shl 24)
+            canvas.drawCircle(cx, cy, m * 0.49f, glowPaint)
         }
-        glowPaint.color = (color and 0x00FFFFFF) or (((glowAlpha * 255).toInt().coerceIn(0, 255)) shl 24)
-        canvas.drawCircle(cx, cy, minDim * 0.5f, glowPaint)
 
-        // Scale bounce when the lock pops open (0.62..1.0)
-        val scale = if (p in 0.58f..1.0f) {
-            val u = (p - 0.58f) / 0.42f
+        // Subtle pop-bounce once verified (0.64..1.0)
+        val bounce = if (p > 0.64f) {
+            val u = ((p - 0.64f) / 0.36f).coerceIn(0f, 1f)
             1f + 0.11f * sin(u * PI).toFloat()
         } else 1f
 
         canvas.save()
-        canvas.scale(scale, scale, cx, cy)
+        canvas.scale(bounce, bounce, cx, cy)
 
-        // Faint ring track + sweeping emerald scan arc closing into a full circle
-        trackPaint.color = (color and 0x00FFFFFF) or (0x44 shl 24)
-        trackPaint.strokeWidth = stroke
-        oval.set(cx - radius, cy - radius, cx + radius, cy + radius)
-        canvas.drawOval(oval, trackPaint)
+        // Phase A (0..0.52): White rounded Face ID glyph & 4 corner brackets
+        val faceFade = (1f - ((p - 0.40f) / 0.16f).coerceIn(0f, 1f))
+        if (faceFade > 0.01f) {
+            val alphaInt = (faceFade * 255).toInt().coerceIn(0, 255)
+            // Subtle breathing / micro scan shift during verification
+            val scanScale = if (p < 0.42f) 1f + 0.04f * sin(p * 3.5 * PI).toFloat() else 1f - 0.08f * ((p - 0.42f) / 0.14f)
+            val lookX = if (p < 0.34f) sin(p * 6f * PI).toFloat() * half * 0.06f else 0f
 
-        ringPaint.color = color
-        ringPaint.strokeWidth = stroke
-        val scanSweep = (p / 0.62f).coerceIn(0f, 1f)
-        val startAngle = -90f + (1f - scanSweep) * 200f
-        canvas.drawArc(oval, startAngle, scanSweep * 360f, false, ringPaint)
+            canvas.save()
+            canvas.scale(scanScale, scanScale, cx, cy)
+            strokePaint.color = Color.argb(alphaInt, 255, 255, 255)
+            strokePaint.strokeWidth = sw
 
-        // Padlock body
-        val bodyW = radius * 0.86f
-        val bodyH = radius * 0.68f
-        val bodyTop = cy + radius * 0.02f
-        val bodyLeft = cx - bodyW / 2f
-        rect.set(bodyLeft, bodyTop, bodyLeft + bodyW, bodyTop + bodyH)
-        lockPaint.color = color
-        canvas.drawRoundRect(rect, bodyH * 0.22f, bodyH * 0.22f, lockPaint)
+            // 4 Rounded Corner Brackets (matching attached Face ID image)
+            val r = half * 0.44f
+            val arm = half * 0.24f
+            val l = cx - half; val t = cy - half; val ri = cx + half; val b = cy + half
 
-        // Tiny dark keyhole cutout
-        lockPaint.color = Color.BLACK
-        canvas.drawCircle(cx, bodyTop + bodyH * 0.44f, bodyH * 0.12f, lockPaint)
+            // Top-left
+            path.reset()
+            path.moveTo(l, t + r + arm); path.lineTo(l, t + r)
+            path.arcTo(RectF(l, t, l + r * 2, t + r * 2), 180f, 90f, false)
+            path.lineTo(l + r + arm, t)
+            canvas.drawPath(path, strokePaint)
+            // Top-right
+            path.reset()
+            path.moveTo(ri - r - arm, t); path.lineTo(ri - r, t)
+            path.arcTo(RectF(ri - r * 2, t, ri, t + r * 2), 270f, 90f, false)
+            path.lineTo(ri, t + r + arm)
+            canvas.drawPath(path, strokePaint)
+            // Bottom-left
+            path.reset()
+            path.moveTo(l, b - r - arm); path.lineTo(l, b - r)
+            path.arcTo(RectF(l, b - r * 2, l + r * 2, b), 180f, -90f, false)
+            path.lineTo(l + r + arm, b)
+            canvas.drawPath(path, strokePaint)
+            // Bottom-right
+            path.reset()
+            path.moveTo(ri - r - arm, b); path.lineTo(ri - r, b)
+            path.arcTo(RectF(ri - r * 2, b - r * 2, ri, b), 90f, -90f, false)
+            path.lineTo(ri, b - r - arm)
+            canvas.drawPath(path, strokePaint)
 
-        // Shackle: closed initially, lifts up and swings open (0.30..0.72) with overshoot
-        val openRaw = ((p - 0.28f) / 0.42f).coerceIn(0f, 1f)
-        val openEase = 1f - (1f - openRaw) * (1f - openRaw)
-        val shackleW = bodyW * 0.56f
-        val shackleR = shackleW / 2f
-        val shackleStroke = (minDim * 0.08f).coerceAtLeast(1.4f)
-        val lift = shackleR * 0.52f * openEase
-        val pivotX = cx + shackleR
-        val pivotY = bodyTop
+            // Eyes (two vertical rounded capsules)
+            val eyeOffsetX = half * 0.38f
+            val eyeTop = cy - half * 0.28f
+            val eyeBot = cy - half * 0.04f
+            canvas.drawLine(cx - eyeOffsetX + lookX, eyeTop, cx - eyeOffsetX + lookX, eyeBot, strokePaint)
+            canvas.drawLine(cx + eyeOffsetX + lookX, eyeTop, cx + eyeOffsetX + lookX, eyeBot, strokePaint)
 
-        shacklePaint.color = color
-        shacklePaint.strokeWidth = shackleStroke
+            // Nose (vertical stem curving slightly left at bottom, matching reference)
+            path.reset()
+            path.moveTo(cx + lookX * 1.15f, cy - half * 0.30f)
+            path.lineTo(cx + lookX * 1.15f, cy + half * 0.08f)
+            path.quadTo(cx + lookX * 1.15f, cy + half * 0.19f, cx - half * 0.10f + lookX * 1.15f, cy + half * 0.18f)
+            canvas.drawPath(path, strokePaint)
 
-        canvas.save()
-        canvas.translate(0f, -lift)
-        canvas.rotate(openEase * 24f, pivotX, pivotY)
-        path.reset()
-        val archTop = bodyTop - shackleR * 1.15f
-        path.moveTo(cx - shackleR, bodyTop + bodyH * 0.08f - lift * 0.35f)
-        path.lineTo(cx - shackleR, archTop + shackleR)
-        path.arcTo(
-            RectF(cx - shackleR, archTop, cx + shackleR, archTop + shackleR * 2f),
-            180f, 180f, false
-        )
-        path.lineTo(cx + shackleR, bodyTop + bodyH * 0.22f)
-        canvas.drawPath(path, shacklePaint)
-        canvas.restore()
+            // Smiling arc mouth
+            oval.set(cx - half * 0.42f + lookX, cy - half * 0.04f, cx + half * 0.42f + lookX, cy + half * 0.44f)
+            canvas.drawArc(oval, 34f, 112f, false, strokePaint)
+
+            canvas.restore()
+        }
+
+        // Phase B (0.42..0.72): Emerald ring smoothly draws closed
+        val ringP = ((p - 0.42f) / 0.28f).coerceIn(0f, 1f)
+        if (ringP > 0f) {
+            strokePaint.color = color
+            strokePaint.strokeWidth = sw
+            oval.set(cx - half, cy - half, cx + half, cy + half)
+            canvas.drawArc(oval, -90f, ringP * 360f, false, strokePaint)
+        }
+
+        // Phase C (0.62..0.94): Crisp checkmark draws stroke-by-stroke inside the emerald ring
+        val checkP = ((p - 0.62f) / 0.30f).coerceIn(0f, 1f)
+        if (checkP > 0f) {
+            val p1x = cx - half * 0.38f; val p1y = cy + half * 0.02f
+            val p2x = cx - half * 0.09f; val p2y = cy + half * 0.32f
+            val p3x = cx + half * 0.42f; val p3y = cy - half * 0.26f
+            path.reset()
+            path.moveTo(p1x, p1y)
+            if (checkP <= 0.42f) {
+                val t = checkP / 0.42f
+                path.lineTo(p1x + (p2x - p1x) * t, p1y + (p2y - p1y) * t)
+            } else {
+                path.lineTo(p2x, p2y)
+                val t = ((checkP - 0.42f) / 0.58f).coerceIn(0f, 1f)
+                path.lineTo(p2x + (p3x - p2x) * t, p2y + (p3y - p2y) * t)
+            }
+            strokePaint.color = color
+            strokePaint.strokeWidth = sw * 1.08f
+            canvas.drawPath(path, strokePaint)
+        }
 
         canvas.restore()
     }
@@ -408,5 +439,187 @@ class ChargingBoltView(ctx: Context) : View(ctx) {
 
         boltPaint.color = color
         canvas.drawPath(path, boltPaint)
+    }
+}
+
+/**
+ * Sleek camera-only circling green energy ring for charging (zero wide pill!).
+ * Draws a subtle base track around the camera hole, a battery-% progress arc, and a luminous
+ * energy comet orbiting smoothly around the lens.
+ */
+class EnergyRingView(ctx: Context) : View(ctx) {
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+    }
+    private val cometPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+    }
+    private val headPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val oval = RectF()
+
+    private var angle = 0f
+    private val spin = ValueAnimator.ofFloat(0f, 360f).apply {
+        duration = 1900L
+        repeatCount = ValueAnimator.INFINITE
+        interpolator = LinearInterpolator()
+        addUpdateListener { angle = it.animatedValue as Float; invalidate() }
+    }
+
+    var color: Int = 0xFF34C759.toInt()
+        set(v) { field = v; invalidate() }
+    var progress: Float = 0.5f
+        set(v) { field = v.coerceIn(0f, 1f); invalidate() }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        if (ValueAnimator.areAnimatorsEnabled()) spin.start() else invalidate()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        spin.cancel()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val m = minOf(width, height).toFloat()
+        if (m <= 0f) return
+        val sw = ctxDp(2.6f).coerceAtLeast(2.2f)
+        val cx = width / 2f
+        val cy = height / 2f
+        val r = (m - sw) / 2f - ctxDp(0.6f)
+        if (r <= 1f) return
+        oval.set(cx - r, cy - r, cx + r, cy + r)
+
+        // Subtle base track hugging the camera cutout
+        trackPaint.strokeWidth = sw
+        trackPaint.color = (color and 0x00FFFFFF) or (0x3A shl 24)
+        canvas.drawOval(oval, trackPaint)
+
+        // Battery level arc
+        progressPaint.strokeWidth = sw
+        progressPaint.color = (color and 0x00FFFFFF) or (0x88 shl 24)
+        canvas.drawArc(oval, -90f, 360f * progress, false, progressPaint)
+
+        // Circling energy tail segments (bright comet orbiting around the camera hole)
+        val baseRgb = color and 0x00FFFFFF
+        val tailSegments = 10
+        val tailSpan = 105f
+        cometPaint.strokeWidth = sw * 1.12f
+        for (i in 0 until tailSegments) {
+            val frac = (i + 1).toFloat() / tailSegments
+            val a = (frac * frac * 0.92f * 255).toInt().coerceIn(0, 255)
+            cometPaint.color = (a shl 24) or baseRgb
+            val segStart = angle - tailSpan + (i * tailSpan / tailSegments)
+            canvas.drawArc(oval, segStart, tailSpan / tailSegments + 2f, false, cometPaint)
+        }
+
+        // Bright glowing energy bead at the leading edge
+        val rad = Math.toRadians(angle.toDouble())
+        val hx = cx + (r * cos(rad)).toFloat()
+        val hy = cy + (r * sin(rad)).toFloat()
+        headPaint.color = (0x55 shl 24) or baseRgb
+        canvas.drawCircle(hx, hy, sw * 1.35f, headPaint)
+        headPaint.color = Color.argb(255, 225, 255, 232)
+        canvas.drawCircle(hx, hy, sw * 0.58f, headPaint)
+    }
+
+    private fun ctxDp(v: Float) = v * resources.displayMetrics.density
+}
+
+/**
+ * One-shot ColorIsland-inspired light ray sweeping once around the front camera lens
+ * whenever an app opens the camera.
+ */
+class LensGlowView(ctx: Context) : View(ctx) {
+    private val tailPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND
+    }
+    private val tipPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val oval = RectF()
+    private var t = 1f
+    private val sweep = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = 1050L
+        interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+        addUpdateListener { t = it.animatedValue as Float; invalidate() }
+    }
+    var color: Int = 0xFF34C759.toInt()
+
+    fun trigger(accentColor: Int = 0xFF34C759.toInt()) {
+        color = accentColor
+        sweep.cancel()
+        if (ValueAnimator.areAnimatorsEnabled()) {
+            t = 0f
+            visibility = VISIBLE
+            sweep.start()
+        } else {
+            t = 1f
+            visibility = GONE
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        sweep.cancel()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        if (t >= 0.999f) { visibility = GONE; return }
+        val m = minOf(width, height).toFloat()
+        if (m <= 0f) return
+        val sw = (2.8f * resources.displayMetrics.density).coerceAtLeast(2.5f)
+        val cx = width / 2f
+        val cy = height / 2f
+        val r = (m - sw * 2f) / 2f
+        if (r <= 1f) return
+        oval.set(cx - r, cy - r, cx + r, cy + r)
+
+        val fade = when {
+            t < 0.12f -> t / 0.12f
+            t > 0.78f -> (1f - t) / 0.22f
+            else -> 1f
+        }.coerceIn(0f, 1f)
+
+        val headAngle = -90f + t * 390f
+        val tailLen = 110f
+        val segments = 14
+        tailPaint.strokeWidth = sw
+        val rgb = color and 0x00FFFFFF
+        for (i in 0 until segments) {
+            val frac = (i + 1).toFloat() / segments
+            val a = (frac * frac * fade * 240).toInt().coerceIn(0, 255)
+            tailPaint.color = (a shl 24) or rgb
+            canvas.drawArc(oval, headAngle - tailLen + i * (tailLen / segments), tailLen / segments + 2f, false, tailPaint)
+        }
+        val rad = Math.toRadians(headAngle.toDouble())
+        val hx = cx + (r * cos(rad)).toFloat()
+        val hy = cy + (r * sin(rad)).toFloat()
+        tipPaint.color = ((fade * 140).toInt().coerceIn(0, 255) shl 24) or rgb
+        canvas.drawCircle(hx, hy, sw * 1.45f, tipPaint)
+        tipPaint.color = Color.argb((fade * 255).toInt().coerceIn(0, 255), 255, 255, 255)
+        canvas.drawCircle(hx, hy, sw * 0.65f, tipPaint)
+    }
+}
+
+/** Compact rounded horizontal volume bar for the volume-change pill. */
+class VolumeBarView(ctx: Context) : View(ctx) {
+    private val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0x55FFFFFF }
+    private val fg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0A84FF.toInt() }
+    private val r = RectF()
+    var color: Int = 0xFF0A84FF.toInt()
+        set(v) { field = v; fg.color = v; invalidate() }
+    var level: Float = 0f
+        set(v) { field = v.coerceIn(0f, 1f); invalidate() }
+
+    override fun onDraw(canvas: Canvas) {
+        val h = height.toFloat()
+        val w = width.toFloat()
+        if (h <= 0f || w <= 0f) return
+        r.set(0f, 0f, w, h)
+        canvas.drawRoundRect(r, h / 2f, h / 2f, bg)
+        if (level > 0f) {
+            r.set(0f, 0f, (w * level).coerceAtLeast(h), h)
+            canvas.drawRoundRect(r, h / 2f, h / 2f, fg)
+        }
     }
 }

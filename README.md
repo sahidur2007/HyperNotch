@@ -43,25 +43,24 @@ Grab the latest signed APK directly from **[GitHub Releases](https://github.com/
 
 ## Features
 
-### Built-in Compact Charging Information Pill
-- Automatically appears while charging and hides the moment you unplug.
-- **Tightly shrunk around the camera cutout:** Animated green flash indicator on the left and crisp percentage on the right (`⚡` · camera · **`78%`**).
-- **Real-time updates** every 2 seconds directly from Android's `BatteryManager`.
+### Built-in Charging Energy Ring (Camera-Only)
+- When plugged in, briefly previews the charging card, then shrinks cleanly into a **sleek circling green energy ring right around your camera cutout** — zero wide bar, zero status bar clutter.
+- **Live battery-% arc + orbiting energy comet** updated every 2 seconds directly from Android's `BatteryManager`.
 - **Dynamic thermal & status colors:**
   - **Green** — Normal / Fast charging (`< 38°C`)
   - **Amber** — Warm (`≥ 38°C`)
   - **Red** — Hot (`≥ 42°C`)
   - **Blue** — Battery full
-- **Expanded Charging Card (tap the pill):** Displays charging status (*Charging*, *Fast charging* ≥ 18W, or *Full*), progress bar, live wattage (`W`), battery temperature (`°C`), voltage (`V`), current (`mA`), plug type (`AC` / `USB` / `Wireless` / `Dock`), and estimated time to full.
+- **Tap the camera ring** anytime to expand the full Charging Information card (*Charging* / *Fast charging* ≥ 18W / *Full*, progress bar, watts, temperature, voltage, current, plug type, and ETA to full).
 - Toggle independently anytime from the **What shows** middle tab.
 
 ---
 
 ### Live Activities & Notifications
 Every category can be switched on or off independently under **What shows**:
-- **Messages & Quick Reply** — Supports `MessagingStyle` conversations, group chats, contact avatars, and inline direct replies without leaving your current app.
+- **Messages & Quick Reply** — Supports `MessagingStyle` conversations, group chats, contact avatars, and inline direct replies without leaving your current app. **Anti-spam burst protection:** when one app sends multiple messages in a row, only the first pops open automatically — rapid follow-ups stay compact inside the pill.
 - **Now Playing Media** — Monitors any active `MediaSession` (Spotify, YouTube Music, JioSaavn, podcasts, video apps) with album art, adaptive vivid accent color, and playback controls. Paused media lingers for 60 seconds.
-- **Incoming & Ongoing Calls** — Works with Phone, WhatsApp, Telegram, and other calling apps. Includes caller avatar, live duration timer, and **Answer / Decline / End** buttons.
+- **Incoming & Ongoing Calls** — Works with Phone, WhatsApp, Telegram, and other calling apps. Includes caller avatar, live duration timer, and **Answer / Decline / End** buttons. Always bypasses anti-spam.
 - **Timers & Stopwatches** — Shows live countdowns and stopwatches from your clock app or the built-in island timers (with vibration alert, **+1 min**, **Repeat**, and **Dismiss**).
 - **Turn-by-Turn Navigation** — Ongoing navigation alerts stay accessible right at the top of the screen.
 - **Downloads, Deliveries & Uploads** — Displays determinate and indeterminate progress bars live.
@@ -72,22 +71,24 @@ Every category can be switched on or off independently under **What shows**:
 
 ---
 
-### Three Activities at Once (Multi-Activity Stack)
-- Keep multiple live activities active without losing track of any of them.
-- Shows the primary activity inside the island and the next one in a **side circular bubble**.
-- Displays a **`+N` badge** on the side bubble whenever 3 or more activities are running simultaneously.
-- **Tap** the bubble to cycle through active items; **long-press** to open the full list.
+### Two Side Bubbles & Stacked Cards
+- Keep multiple live activities visible at once without losing track of any of them.
+- **Middle pill:** primary activity. **Right bubble:** 2nd activity. **Left bubble:** 3rd activity (with a **`+N` badge** on the right bubble when 4+ activities run simultaneously).
+- **Tap either bubble** to swap it straight into the middle pill; **swipe left/right** on the pill to cycle through every active item; **long-press either bubble** for the full activity list.
+- **Stacked cards:** when an expanded card is open and other activities are running, compact mini-cards appear neatly below it for one-tap switching.
 - Urgent new events (such as incoming calls) automatically take priority.
 
 ---
 
 ### System & Connectivity Glimpses
+- **Camera Lens Glow Ray** — A sleek one-shot ray of light sweeps around the front camera lens whenever an app opens the camera.
+- **Volume Change Pill** — Compact live volume bar around the camera cutout for Media, Ring, Alarm, and Call volume changes.
 - **Battery** — Low-battery warnings (`≤ 20%`).
 - **Audio & Focus** — Ringer mode switches (*Silent*, *Vibrate*, *Ring*) and *Do Not Disturb* status.
 - **Bluetooth & Headphones** — Device connection alerts with battery percentage readout (including delayed earbud battery updates) and wired headphone detection.
 - **Connectivity** — *No internet* / *Back online* alerts, Airplane mode status, NFC on/off glimpses, and a Realme/ColorOS-inspired **Personal Hotspot** pill (expands with a big popup on enable, then shrinks around the camera as an animated **router antenna** with live connected-device count; tap to view connected devices and open Hotspot Settings).
 - **Flashlight** — Live active pill with a one-tap **Turn off** control.
-- **Face-Unlock-Style Unlock Animation** — HyperOS / iOS-inspired emerald scan ring and animated padlock shackle popping open inside a softly glowing pill (toggleable).
+- **Face ID Unlock Animation** — Apple Face ID-style rounded brackets and smiling face glyph that smoothly morphs into an emerald-green circle and animated checkmark inside a softly glowing pill (toggleable).
 - **Privacy Indicators** — Colored in-use dots inside the island whenever the **camera** (green) or **microphone** (amber) is active.
 
 ---

@@ -116,7 +116,7 @@ class SettingsPages(private val a: AppCompatActivity, private val hig: Hig, priv
     // ---- What shows ----
     private fun shows() {
         val ch = hig.section(column, "Charging")
-        sw(ch, "Charging information", Prefs.F_CHARGING, true, "Compact pill around camera with green flash and % (tap for watts, temp & ETA)")
+        sw(ch, "Charging information", Prefs.F_CHARGING, true, "Green circling energy ring around camera while charging (tap for %, watts, temp & ETA)")
         val s = hig.section(column, "Show in the island")
         sw(s, "Messages and quick reply", Prefs.F_MESSAGES, true)
         sw(s, "Now playing", Prefs.F_MEDIA, true, "Any music or video app")

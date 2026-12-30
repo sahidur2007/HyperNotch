@@ -83,16 +83,16 @@ jobs:
           First all-in-one release of **Dynamic Island SR** (\`com.sr.dynamicisland\`) — clean single APK, 100% offline, zero ads, and zero external add-on modules.
 
           ## Highlights
-          - **Compact Charging Information Pill** — tightly shrunk around the camera cutout with an animated green flash indicator on the left and battery % on the right. Tap to expand for real-time watts, temperature (°C), voltage, current, plug type, and ETA.
-          - **Personal Hotspot (Realme / ColorOS style)** — opens as a full popup when turned on, then shrinks tightly around the camera cutout with an animated green router antenna and live device count. Tap to see how many devices are connected and open Hotspot Settings.
-          - **Face-Unlock-Style Unlock Animation** — HyperOS & iOS-inspired emerald scan ring, lifting/opening padlock shackle, pulse, and soft emerald rim glow.
+          - **Camera-Only Charging Energy Ring** — sleek circling green energy ring right around the camera hole (live battery-% arc + orbiting energy comet, dynamic thermal/full colors). Zero wide bar! Tap the ring for watts, temperature (°C), voltage, current, plug type, and ETA.
+          - **Apple Face ID Unlock Animation** — rounded corner brackets & smiling face glyph morphing into an emerald-green circle with an animated checkmark.
+          - **Camera Lens Glow Ray** — one-shot glowing light ray sweeps around the front camera lens whenever an app opens the camera.
+          - **Volume Change Pill** — compact live volume bar around the camera for Media, Ring, Alarm, and Call streams.
+          - **Two Side Bubbles & Swipe-to-Cycle** — right bubble (2nd activity) + left bubble (3rd activity) + \`+N\` badge on 4+, plus horizontal swipe to cycle.
+          - **Stacked Cards When Expanded** — compact mini-cards below the open card for instant one-tap switching between live activities.
+          - **Anti-Spam Burst Protection** — rapid back-to-back messages from the same app stay compact after the first popup (calls always bypass).
+          - **Personal Hotspot (Realme / ColorOS style)** — opens big when turned on, then shrinks around the camera as an animated green router antenna with live device count.
           - **Live Activities & Notifications** — Messages with quick reply, Now Playing media controls, Calls, Timers & Stopwatches, Navigation, Progress bars, Live Scores / Live Updates, Payment confirmations (UPI & tap-to-pay), and Screen/Voice Recording (\`REC\`).
-          - **Three Activities at Once** — primary island + side bubble with \`+N\` badge and tap-to-switch / long-press list.
-          - **Idle Info Pill** — optional Time, Battery, Date, Next Alarm, Unread count, or Network indicators when idle.
-          - **Encrypted On-Device Inbox** — AES-256-GCM + Android Keystore storage with search, filters, and OTP extraction.
-          - **28 Built-in Island Tools + Any App** — paged quick-action dock, pinned notes, and Quick Settings toggle tile.
-          - **7 Themes & Full Calibration** — iPhone Black/Glass, Light, Rose, Ocean, Lavender, Graphite, sizing sliders, pop-up width/text size, and red calibration overlay.
-          - **100% Offline & Private** — no \`INTERNET\` permission, no backups, no tracking.
+          - **Idle Info Pill, Encrypted On-Device Inbox, 28 Built-in Tools & 7 Themes** — 100% offline with zero \`INTERNET\` permission.
 
           ## Package Details
           - **Version Name:** \`${VERSION_NAME}\`

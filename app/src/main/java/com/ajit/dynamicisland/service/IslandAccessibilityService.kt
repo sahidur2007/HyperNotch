@@ -66,8 +66,13 @@ class IslandAccessibilityService : AccessibilityService() {
             s.launch { IslandRepository.peeks.collect { overlay?.onPeek(it) } }
             s.launch { com.ajit.dynamicisland.core.inbox.InboxStore.version.collect { overlay?.onInboxChanged() } }
             s.launch {
+                var wasCameraOn = false
                 combine(IslandRepository.cameraInUse, IslandRepository.micInUse, IslandRepository.torchOn) { a, b, c -> Triple(a, b, c) }
-                    .collect { overlay?.refresh() }
+                    .collect { (cam, _, _) ->
+                        if (cam && !wasCameraOn) overlay?.onCameraOpened()
+                        wasCameraOn = cam
+                        overlay?.refresh()
+                    }
             }
         }
         prefs.sp.registerOnSharedPreferenceChangeListener(prefListener)

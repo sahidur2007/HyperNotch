@@ -23,9 +23,15 @@ class IslandStackTest {
         assertEquals("a", s.primary?.id); assertEquals("b", s.bubble?.id); assertNull(IslandStack.badge(s.hidden))
     }
 
-    @Test fun threeActivitiesShowPlusOne() {
+    @Test fun threeActivitiesShowTwoBubblesNoBadge() {
         val s = arrange(listOf(A("a"), A("b"), A("c")), null)
-        assertEquals("a", s.primary?.id); assertEquals("b", s.bubble?.id)
+        assertEquals("a", s.primary?.id); assertEquals("b", s.bubble?.id); assertEquals("c", s.leftBubble?.id)
+        assertNull(IslandStack.badge(s.hidden))
+    }
+
+    @Test fun fourActivitiesShowPlusOne() {
+        val s = arrange(listOf(A("a"), A("b"), A("c"), A("d")), null)
+        assertEquals("a", s.primary?.id); assertEquals("b", s.bubble?.id); assertEquals("c", s.leftBubble?.id)
         assertEquals("+1", IslandStack.badge(s.hidden))
     }
 

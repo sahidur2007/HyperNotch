@@ -107,7 +107,21 @@ object Demo {
                 text = "22.4W · 34.0°C · 4.21V · 5320 mA · AC · 28m left",
                 icon = ContextCompat.getDrawable(ctx, R.drawable.ic_bolt), tintIcon = true,
                 accent = Colors.GREEN, appLabel = "", compactText = "64%",
-                progress = 0.64f, expiresAt = now + 5000, contentHash = now.toInt(),
+                progress = 0.64f, peek = true, peekMs = 2400L, expiresAt = now + 9000, contentHash = now.toInt(),
+            )
+        )
+    }
+
+    fun volume(context: Context) {
+        val ctx = context.applicationContext
+        val now = System.currentTimeMillis()
+        IslandRepository.upsert(
+            IslandActivity(
+                id = SystemEventMonitor.VOLUME_ID, kind = Kind.SYSTEM, packageName = ctx.packageName,
+                title = "Media volume", text = "68%",
+                icon = ContextCompat.getDrawable(ctx, R.drawable.ic_volume), tintIcon = true,
+                accent = Colors.BLUE, compactText = "68%", progress = 0.68f,
+                peek = false, expiresAt = now + 2400L, contentHash = now.toInt(),
             )
         )
     }

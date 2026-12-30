@@ -124,7 +124,7 @@ class IslandTab(private val a: AppCompatActivity, private val hig: Hig) : Tab {
         s.add(hig.flow(listOf(
             p("Message") { Demo.message(a) }, p("Incoming call") { Demo.incomingCall(a) }, p("Download") { Demo.download(a) },
             p("10 s timer") { IslandTools.startTimer(a, 10_000) }, p("Stopwatch") { IslandTools.startStopwatch(a) },
-            p("Charging") { Demo.charging(a) }, p("Hotspot") { Demo.hotspot(a) }, p("Payment") { Demo.payment(a) }, p("Earbuds") { Demo.earbuds(a) },
+            p("Charging") { Demo.charging(a) }, p("Hotspot") { Demo.hotspot(a) }, p("Volume") { Demo.volume(a) }, p("Payment") { Demo.payment(a) }, p("Earbuds") { Demo.earbuds(a) },
             p("Live score") { Demo.liveScore(a) }, p("Screen recording") { Demo.recording(a) }, p("Unlock") { Demo.unlock(a) },
             p("Three at once") { Demo.threeAtOnce(a) }, p("Clear") { Demo.clear() },
         )))

@@ -5,9 +5,14 @@
 - Built-in compact **Charging Information** pill (`⚡ %`, `°C`, `W`) flanking the camera cutout with dynamic thermal colors, expanded stats card, and independent toggle under the **What shows** tab.
 - 3-tab navigation: `Island` · `What shows` · `Settings`.
 - Automated signed GitHub Release publishing directly from CI instead of workflow artifacts.
-- **Improved Unlock Animation:** HyperOS & iOS Face-Unlock-inspired emerald scan ring, lifting/opening padlock shackle, subtle pulse, and soft emerald rim glow.
-- **Improved Personal Hotspot (Realme / ColorOS style):** Opens as a full popup when turned on, then shrinks tightly around the camera cutout with an animated green router antenna and live device count. Tapping expands to show connected devices count and opens Tether/Hotspot settings directly.
-- **Compact Charging Pill:** Shrunk tightly around the camera cutout showing an animated green flash indicator on the left and battery percentage on the right (tap for watts, temperature, voltage, current, plug type, and ETA).
+- **Camera-Only Charging Energy Ring:** Replaced the wide always-visible charging bar with a sleek circling green energy ring tightly framing only the camera hole (live battery-% arc + orbiting energy comet, dynamic thermal/full colors; tap to expand full stats card).
+- **Apple Face ID Unlock Animation:** Rebuilt the unlock glyph to match the rounded corner brackets + smiling face design, smoothly morphing into an emerald-green circle with an animated checkmark.
+- **Camera Lens Glow Ray:** One-shot glowing light ray sweeps around the camera cutout whenever an app opens the front camera.
+- **Volume Change Pill:** Sleek compact pill with speaker/mute icon, live horizontal volume bar, and % readout for Media, Ring, Alarm, and Call streams.
+- **Two Side Bubbles & Swipe-to-Cycle:** Supports left and right bubbles flanking the island when 3+ activities run (`+N` badge on 4+), plus swipe left/right on the pill to cycle through all running activities.
+- **Stacked Cards When Expanded:** Displays compact mini-cards for other running activities below the primary expanded card for instant one-tap switching.
+- **Anti-Spam Burst Protection:** Debounces repeat updates and keeps rapid follow-up messages from the same app compact inside the pill instead of repeatedly hijacking the top of the screen (calls always bypass).
+- **Personal Hotspot (Realme / ColorOS style):** Opens as a full popup when turned on, then shrinks tightly around the camera cutout with an animated green router antenna and live device count. Tapping expands to show connected devices count and opens Tether/Hotspot settings directly.
 - Updated repository presentation, README header banner, complete feature list, and privacy documentation.
 
 ## 2.4.2 (12 Dec 2026): The island stays put, and a slimmer pill

@@ -89,13 +89,25 @@ class ContentBinder(private val ctx: Context, private val host: Host) {
             return
         }
         if (a.id == com.ajit.dynamicisland.core.SystemEventMonitor.UNLOCK_ID) {
-            val lockSize = (size * 1.08f).toInt().coerceAtLeast(dp(20))
+            val lockSize = (size * 1.16f).toInt().coerceAtLeast(dp(22))
             val unlock = FaceUnlockView(ctx).apply { color = a.accent }
             left.addView(unlock, FrameLayout.LayoutParams(lockSize, lockSize, Gravity.START or Gravity.CENTER_VERTICAL))
             val tv = label("Unlocked", a.accent, 12f, bold = true)
             right.addView(tv, trailingParams())
             unlock.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             tv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            return
+        }
+        if (a.id == com.ajit.dynamicisland.core.SystemEventMonitor.VOLUME_ID) {
+            val iconSize = (size * 0.88f).toInt().coerceAtLeast(dp(15))
+            left.addView(leading(a, iconSize), FrameLayout.LayoutParams(iconSize, iconSize, Gravity.START or Gravity.CENTER_VERTICAL))
+            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+            val bar = VolumeBarView(ctx).apply { color = a.accent; level = a.progress }
+            row.addView(bar, LinearLayout.LayoutParams(dp(44), dp(5)))
+            val tv = label(a.compactText ?: "", a.accent, 10.5f, bold = true).apply { setPadding(dp(4), 0, 0, 0) }
+            row.addView(tv)
+            right.addView(row, trailingParams())
+            row.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             return
         }
         val hidden = host.hideContent(a)
@@ -160,7 +172,7 @@ class ContentBinder(private val ctx: Context, private val host: Host) {
 
     // ------------------------------------------------------------------ expanded
 
-    fun buildExpanded(a: IslandActivity, topPad: Int, input: InputState?): View {
+    fun buildExpanded(a: IslandActivity, topPad: Int, input: InputState?, others: List<IslandActivity> = emptyList()): View {
         val hidden = host.hideContent(a)
         val col = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
@@ -226,6 +238,40 @@ class ContentBinder(private val ctx: Context, private val host: Host) {
                     row.addView(actionButton(act, a), LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
                 }
                 col.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
+            }
+        }
+
+        // Stacked cards for other running activities (inspired by ColorIsland)
+        if (input == null && others.isNotEmpty()) {
+            val shown = others.take(2)
+            val divider = View(ctx).apply { setBackgroundColor(0x22FFFFFF) }
+            col.addView(divider, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)).apply {
+                topMargin = dp(12); bottomMargin = dp(8)
+            })
+            shown.forEach { o ->
+                val oHidden = host.hideContent(o)
+                val mini = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    background = rounded(pal.surface, dp(14).toFloat())
+                    setPadding(dp(10), dp(8), dp(12), dp(8))
+                    setOnClickListener { host.stackPick(o.id) }
+                }
+                mini.addView(bubbleIcon(o, dp(24)), LinearLayout.LayoutParams(dp(24), dp(24)))
+                val mt = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+                mt.addView(label(o.title, pal.fg, 13f, bold = true))
+                val sub = if (oHidden) "Unlock to view" else (o.text ?: o.compactText ?: "")
+                if (sub.isNotBlank()) mt.addView(label(sub, pal.fg2, 11.5f))
+                mini.addView(mt, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10); marginEnd = dp(6) })
+                mini.addView(View(ctx).apply { background = circle(o.accent) }, LinearLayout.LayoutParams(dp(6), dp(6)))
+                col.addView(mini, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(5) })
+            }
+            if (others.size > shown.size) {
+                col.addView(label("+${others.size - shown.size} more", pal.fg3, 11.5f, bold = true).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(6), 0, 0)
+                    setOnClickListener { host.stackPick(IslandOverlay.STACK_ID) }
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
             }
         }
         return col
@@ -485,7 +531,9 @@ class ContentBinder(private val ctx: Context, private val host: Host) {
 
     // ------------------------------------------------------------------ helpers
 
-    fun bubbleIcon(a: IslandActivity, size: Int): View = leading(a, size)
+    fun bubbleIcon(a: IslandActivity, size: Int): View =
+        if (a.kind == Kind.CHARGING) EnergyRingView(ctx).apply { color = a.accent; progress = a.progress.coerceAtLeast(0.1f) }
+        else leading(a, size)
 
     /** Larger text in pop-ups (Settings → Look → Pop-ups, 2.4). Applies while [expanded] builds a card. */
     var expandedScale = 1f
