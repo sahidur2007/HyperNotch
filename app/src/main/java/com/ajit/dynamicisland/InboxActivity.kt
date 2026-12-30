@@ -93,12 +93,6 @@ class InboxActivity : AppCompatActivity() {
             }
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         root.addView(actions)
-        val prefs = com.ajit.dynamicisland.core.Prefs(this)
-        if (prefs.smartDigest && com.ajit.dynamicisland.sdk.ai.AiClient.isTrusted(this)) {
-            root.addView(MaterialButton(this).apply {
-                text = "✨ Catch Me Up"; setOnClickListener { catchUp() }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        }
 
         empty = TextView(this).apply {
             text = "Nothing here yet.\nNotifications you receive will be kept here until you clear them."
@@ -118,50 +112,8 @@ class InboxActivity : AppCompatActivity() {
         }).attachToRecyclerView(list)
 
         setContentView(root)
-        if (savedInstanceState == null && intent.getBooleanExtra(EXTRA_CATCH_UP, false) &&
-            com.ajit.dynamicisland.core.Prefs(this).smartDigest && com.ajit.dynamicisland.sdk.ai.AiClient.isTrusted(this)) root.post { catchUp() }
         lifecycleScope.launch { InboxStore.version.collect { reload() } }
     }
-
-    private var sheet: com.google.android.material.bottomsheet.BottomSheetDialog? = null
-    private var sheetListener: com.ajit.dynamicisland.core.ai.CatchUp.Listener? = null
-
-    /**
-     * Catch Me Up as a sheet. Starting it while one is already running shows the running one; the
-     * sheet can be closed while it works (the island keeps nothing running for it), and Cancel stops it.
-     */
-    private fun catchUp() {
-        val cu = com.ajit.dynamicisland.core.ai.CatchUp
-        if (sheet?.isShowing == true) return
-        val hig = com.ajit.dynamicisland.ui.hig.Hig(this)
-        val view = com.ajit.dynamicisland.screens.CatchUpSheet(this, hig,
-            onCancel = { cu.cancel(); sheet?.dismiss() },
-            onDone = { sheet?.dismiss() },
-            onRetry = { cu.dismiss(); cu.start(this) },
-            onMarkRead = { InboxStore.markAllRead(this); Toast.makeText(this, "Marked all as read", Toast.LENGTH_SHORT).show(); sheet?.dismiss() },
-            onOpenEngine = { sheet?.dismiss(); com.ajit.dynamicisland.sdk.ai.AiClient.openEngineApp(this) },
-            onOpenSettings = { sheet?.dismiss(); startActivity(Intent(this, PageActivity::class.java).putExtra(PageActivity.EXTRA_KEY, PageActivity.SMART)) },
-        )
-        val d = com.google.android.material.bottomsheet.BottomSheetDialog(this)
-        d.setContentView(view.root, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (resources.displayMetrics.heightPixels * 0.85f).toInt()))
-        d.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
-        d.behavior.skipCollapsed = true
-        // The sheet draws its own rounded background.
-        (view.root.parent as? View)?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        val l = com.ajit.dynamicisland.core.ai.CatchUp.Listener { view.render(it) }
-        d.setOnDismissListener {
-            cu.removeListener(l); sheetListener = null; sheet = null
-            // A finished result is kept for next time only through CatchUp's cache; clear the screen state.
-            if (!cu.running) cu.dismiss()
-        }
-        sheet = d; sheetListener = l
-        if (!cu.running) cu.start(this)
-        cu.addListener(l)
-        d.show()
-    }
-
-
-    override fun onDestroy() { sheetListener?.let { com.ajit.dynamicisland.core.ai.CatchUp.removeListener(it) }; sheet?.dismiss(); super.onDestroy() }
 
     private fun reload() {
         lifecycleScope.launch {

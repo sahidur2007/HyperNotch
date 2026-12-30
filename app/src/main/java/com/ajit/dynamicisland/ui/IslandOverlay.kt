@@ -14,7 +14,6 @@ import com.ajit.dynamicisland.core.NotificationParser
 import com.ajit.dynamicisland.core.inbox.InboxEntry
 import com.ajit.dynamicisland.core.inbox.InboxStore
 import com.ajit.dynamicisland.core.tools.ToolCatalog
-import com.ajit.dynamicisland.core.modules.ModuleRegistry
 import com.ajit.dynamicisland.core.tools.ToolLayout
 import android.app.ActivityOptions
 import android.app.KeyguardManager
@@ -947,10 +946,6 @@ class IslandOverlay(
 
     /** Resolve a saved tool id into what the tools grid shows. */
     private fun toolCell(id: String): ContentBinder.ToolCell? {
-        if (id.startsWith(ModuleRegistry.TOOL_PREFIX)) {
-            val t = ModuleRegistry.tool(id) ?: return null // module not installed / approved / connected
-            return ContentBinder.ToolCell(id, t.label, t.icon?.constantState?.newDrawable()?.mutate() ?: t.icon, tint = true, active = false)
-        }
         if (ToolCatalog.isApp(id)) {
             val pkg = ToolCatalog.appPackage(id)
             val icon = NotificationParser.appIcon(ctx, pkg) ?: return null
@@ -966,31 +961,7 @@ class IslandOverlay(
         return ContentBinder.ToolCell(id, label, ContextCompat.getDrawable(ctx, d.icon), tint = true, active = active)
     }
 
-    /** Long-press a module tool: a card with that module's shortcuts and options (Open · Manage · Remove). */
-    override fun toolLongPress(id: String) {
-        if (!id.startsWith(ModuleRegistry.TOOL_PREFIX)) return
-        val t = ModuleRegistry.tool(id) ?: return
-        haptic()
-        val info = ModuleRegistry.modules.value.firstOrNull { it.pkg == t.pkg } ?: return
-        val shortcuts = ModuleRegistry.tools.value.filter { it.pkg == t.pkg }.joinToString(" · ") { it.label }
-        val menuId = "sys:modmenu"
-        IslandRepository.upsert(IslandActivity(
-            id = menuId, kind = Kind.SYSTEM, packageName = ctx.packageName, title = info.label,
-            text = "Shortcuts: $shortcuts", icon = info.icon, accent = com.ajit.dynamicisland.core.Colors.BLUE,
-            compactText = info.label, expiresAt = System.currentTimeMillis() + 15_000, contentHash = id.hashCode(),
-            actions = listOf(
-                IslandAction("Open", style = com.ajit.dynamicisland.core.ActionStyle.POSITIVE, onClick = { IslandRepository.remove(menuId); ModuleRegistry.openModule(ctx, info) }),
-                IslandAction("Manage", onClick = {
-                    IslandRepository.remove(menuId)
-                    launchIntent(Intent(ctx, com.ajit.dynamicisland.MainActivity::class.java)
-                        .putExtra(com.ajit.dynamicisland.MainActivity.EXTRA_TAB, com.ajit.dynamicisland.MainActivity.TAB_MODULES)
-                        .putExtra(com.ajit.dynamicisland.MainActivity.EXTRA_MODULE, info.pkg))
-                }),
-                IslandAction("Remove", style = com.ajit.dynamicisland.core.ActionStyle.NEGATIVE, onClick = { IslandRepository.remove(menuId); ModuleRegistry.setToolShown(id, false) }),
-            ),
-        ))
-        expand(menuId)
-    }
+    override fun toolLongPress(id: String) {}
 
     override fun tool(id: String) {
         haptic()
@@ -1009,7 +980,6 @@ class IslandOverlay(
             id == "note" -> startInput(TOOLS_ID, "Pin a note to the island…") { IslandTools.pinNote(ctx, it) }
             id == "inbox" -> openInboxPanel()
             id == "otp" -> copyLatestOtp()
-            id == "digest" -> catchUp()
             id == "lock" -> global(AccessibilityService.GLOBAL_ACTION_LOCK_SCREEN)
             id == "power" -> global(AccessibilityService.GLOBAL_ACTION_POWER_DIALOG)
             id == "recents" -> global(AccessibilityService.GLOBAL_ACTION_RECENTS)
@@ -1025,7 +995,6 @@ class IslandOverlay(
             id == "volume" -> { collapse(); launchIntent(Intent(Settings.Panel.ACTION_VOLUME)) }
             id == "ringer" -> cycleRinger()
             id == "dnd" -> toggleDnd()
-            id.startsWith(ModuleRegistry.TOOL_PREFIX) -> { collapse(); ModuleRegistry.toolTapped(id) }
             ToolCatalog.isApp(id) -> {
                 collapse()
                 ctx.packageManager.getLaunchIntentForPackage(ToolCatalog.appPackage(id))?.let { launchIntent(it) }
@@ -1171,103 +1140,11 @@ class IslandOverlay(
         }, 200)
     }
 
-    // ---- "Catch me up" in the island (Smart Inbox, on-device AI Engine) ----
+    override val smartReplies: Boolean = false
 
-    private fun digestCard(title: String, text: String, actions: List<IslandAction>, done: Boolean, progress: Float? = null) = IslandActivity(
-        id = DIGEST_ID, kind = Kind.LIVE, packageName = ctx.packageName, title = title, text = text,
-        icon = ContextCompat.getDrawable(ctx, R.drawable.ic_spark), tintIcon = true, accent = com.ajit.dynamicisland.core.Colors.PURPLE,
-        compactText = if (done) "Catch-up" else "…", indeterminate = !done && progress == null, actions = actions,
-        expiresAt = System.currentTimeMillis() + if (done) 120_000 else 600_000, contentHash = 7,
-        onTap = { IslandRepository.remove(DIGEST_ID); launchIntent(Intent(ctx, com.ajit.dynamicisland.InboxActivity::class.java)) },
-    )
-
-    /** Draws Catch Me Up's state as an island card while the island is the one showing it. */
-    private var digestShown = false
-    private val digestListener = com.ajit.dynamicisland.core.ai.CatchUp.Listener { st -> if (digestShown) renderDigest(st) }
-
-    private fun renderDigest(st: com.ajit.dynamicisland.core.ai.CatchUp.State) {
-        val cu = com.ajit.dynamicisland.core.ai.CatchUp
-        val openInbox = IslandAction("Open Inbox", onClick = { closeDigest(); launchIntent(Intent(ctx, com.ajit.dynamicisland.InboxActivity::class.java)) })
-        val card = when (st) {
-            is com.ajit.dynamicisland.core.ai.CatchUp.State.Working -> digestCard(
-                "Catching Up · ${cu.elapsed(st)} s",
-                st.text?.takeIf { it.isNotBlank() }?.let { com.ajit.dynamicisland.core.ai.SmartInbox.forIsland(it) } ?: cu.stepText(st),
-                listOf(IslandAction("Cancel", onClick = { cu.cancel() })), false)
-            is com.ajit.dynamicisland.core.ai.CatchUp.State.Done -> digestCard(
-                if (st.unchanged) "Catch-Up · nothing new" else "Catch-Up · ${st.count} notifications",
-                com.ajit.dynamicisland.core.ai.SmartInbox.forIsland(st.text),
-                listOf(openInbox, IslandAction("Mark Read", onClick = { InboxStore.markAllRead(ctx); closeDigest() })), true)
-            com.ajit.dynamicisland.core.ai.CatchUp.State.Empty -> digestCard("All Caught Up", "Nothing new in the last day.", listOf(openInbox), true)
-            is com.ajit.dynamicisland.core.ai.CatchUp.State.Failed -> digestCard(st.title, st.message, when (st.reason) {
-                com.ajit.dynamicisland.core.ai.CatchUp.Reason.BUSY, com.ajit.dynamicisland.core.ai.CatchUp.Reason.ERROR ->
-                    listOf(IslandAction("Try Again", onClick = { cu.dismiss(); catchUp() }))
-                com.ajit.dynamicisland.core.ai.CatchUp.Reason.OFF -> listOf(IslandAction("Settings", onClick = { closeDigest(); launchIntent(Intent(ctx, com.ajit.dynamicisland.MainActivity::class.java).putExtra(com.ajit.dynamicisland.MainActivity.EXTRA_TAB, com.ajit.dynamicisland.MainActivity.TAB_SETTINGS)) }))
-                else -> listOf(IslandAction("Open AI Engine", onClick = { closeDigest(); com.ajit.dynamicisland.sdk.ai.AiClient.openEngineApp(ctx) }))
-            }, true)
-            com.ajit.dynamicisland.core.ai.CatchUp.State.Idle -> { closeDigest(); return }
-        }
-        IslandRepository.upsert(card)
-    }
-
-    private fun closeDigest() {
-        digestShown = false
-        com.ajit.dynamicisland.core.ai.CatchUp.removeListener(digestListener)
-        IslandRepository.remove(DIGEST_ID)
-        com.ajit.dynamicisland.core.ai.CatchUp.dismiss()
-    }
-
-    private fun catchUp() {
-        val cu = com.ajit.dynamicisland.core.ai.CatchUp
-        if (isLocked()) {
-            IslandRepository.upsert(digestCard("Unlock to Catch Up", "Your catch-up includes message text, so it's hidden on the lock screen.", emptyList(), true))
-            expand(DIGEST_ID); return
-        }
-        // Tapping again while it runs shows the running one; it never starts a second request.
-        if (!cu.running) cu.start(ctx)
-        if (!digestShown) { digestShown = true; cu.addListener(digestListener) } else renderDigest(cu.state)
-        expand(DIGEST_ID)
-    }
-
-    // ---- Smart replies (optional, on-device AI Engine) ----
-
-    private var ai: com.ajit.dynamicisland.sdk.ai.AiClient? = null
-
-    override val smartReplies: Boolean
-        get() = prefs.smartReplies && com.ajit.dynamicisland.sdk.ai.AiClient.isTrusted(ctx)
-
-    override fun suggestReplies(input: ContentBinder.InputState) {
-        val (from, msg) = input.replyTo ?: return
-        if (input.loading) return
-        // One AI request at a time: say what's running instead of queueing behind it.
-        if (!com.ajit.dynamicisland.core.ai.AiGate.tryAcquire(REPLY_LABEL)) {
-            android.widget.Toast.makeText(ctx, com.ajit.dynamicisland.core.ai.AiGate.busyMessage(), android.widget.Toast.LENGTH_SHORT).show()
-            return
-        }
-        input.loading = true; input.suggestions = null
-        binder.fillReplyChips(input, primary?.accent ?: com.ajit.dynamicisland.core.Colors.BLUE)
-        val client = ai ?: com.ajit.dynamicisland.sdk.ai.AiClient(ctx).also { ai = it }
-        input.requestId = client.generate(
-            system = com.ajit.dynamicisland.core.ai.SmartInbox.REPLY_SYSTEM,
-            prompt = com.ajit.dynamicisland.core.ai.SmartInbox.replyPrompt(from, msg),
-            maxTokens = com.ajit.dynamicisland.core.ai.SmartInbox.REPLY_TOKENS, temperature = 0.7f,
-            wait = false,
-            onDone = { text ->
-                com.ajit.dynamicisland.core.ai.AiGate.release(REPLY_LABEL)
-                input.loading = false; input.suggestions = com.ajit.dynamicisland.core.ai.SmartInbox.parseReplies(text)
-                if (this.input === input) binder.fillReplyChips(input, primary?.accent ?: com.ajit.dynamicisland.core.Colors.BLUE)
-            },
-            onError = { _, msg2 ->
-                com.ajit.dynamicisland.core.ai.AiGate.release(REPLY_LABEL)
-                input.loading = false; input.suggestions = emptyList()
-                if (this.input === input) { binder.fillReplyChips(input, primary?.accent ?: com.ajit.dynamicisland.core.Colors.BLUE); android.widget.Toast.makeText(ctx, msg2, android.widget.Toast.LENGTH_SHORT).show() }
-            },
-        )
-        // Keep the island open while the model thinks.
-        handler.removeCallbacks(collapseRunnable)
-    }
+    override fun suggestReplies(input: ContentBinder.InputState) {}
 
     private fun endInput() {
-        input?.let { i -> if (i.loading) { i.requestId?.let { id -> ai?.cancel(id) }; i.loading = false; com.ajit.dynamicisland.core.ai.AiGate.release(REPLY_LABEL) } }
         input?.editText?.let { et ->
             ctx.getSystemService(InputMethodManager::class.java)?.hideSoftInputFromWindow(et.windowToken, 0)
         }

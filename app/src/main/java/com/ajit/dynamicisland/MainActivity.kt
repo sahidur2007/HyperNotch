@@ -12,9 +12,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import com.ajit.dynamicisland.core.IslandRepository
 import com.ajit.dynamicisland.core.Prefs
-import com.ajit.dynamicisland.core.modules.ModuleRegistry
 import com.ajit.dynamicisland.screens.IslandTab
-import com.ajit.dynamicisland.screens.ModulesTab
 import com.ajit.dynamicisland.screens.SettingsTab
 import com.ajit.dynamicisland.screens.Setup
 import com.ajit.dynamicisland.screens.Tab
@@ -22,19 +20,18 @@ import com.ajit.dynamicisland.ui.hig.Hig
 import com.ajit.dynamicisland.ui.hig.TabBar
 import kotlinx.coroutines.launch
 
-/** Three tabs (Apple HIG): Island · Modules · Settings. First run goes through OnboardingActivity. */
+/** Two tabs (Apple HIG): Island · Settings. First run goes through OnboardingActivity. */
 class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_TAB = "tab"
-        const val EXTRA_MODULE = "module"
-        const val TAB_ISLAND = 0; const val TAB_MODULES = 1; const val TAB_SETTINGS = 2
+        const val TAB_ISLAND = 0
+        const val TAB_SETTINGS = 1
     }
 
     private lateinit var hig: Hig
     private lateinit var content: FrameLayout
     private lateinit var bar: TabBar
     private lateinit var island: IslandTab
-    private lateinit var modules: ModulesTab
     private lateinit var settings: SettingsTab
     private val tabs = mutableListOf<Tab>()
     private var current = TAB_ISLAND
@@ -42,62 +39,48 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         hig = Hig(this)
-        // First run: existing users who already granted everything skip onboarding.
         if (!OnboardingActivity.done(this)) {
             if (Setup.ready(this)) Prefs(this).set(OnboardingActivity.PREF_DONE, true)
             else startActivity(Intent(this, OnboardingActivity::class.java))
         }
-        ModuleRegistry.start(this)
-        island = IslandTab(this, hig); modules = ModulesTab(this, hig); settings = SettingsTab(this, hig)
-        tabs += listOf(island, modules, settings)
+        island = IslandTab(this, hig)
+        settings = SettingsTab(this, hig)
+        tabs += listOf(island, settings)
 
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(hig.bg) }
         content = FrameLayout(this)
         root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        bar = TabBar(hig, listOf("Island" to R.drawable.ic_tab_island, "Modules" to R.drawable.ic_tab_modules, "Settings" to R.drawable.ic_tab_settings)) { show(it) }
+        bar = TabBar(hig, listOf("Island" to R.drawable.ic_tab_island, "Settings" to R.drawable.ic_tab_settings)) { show(it) }
         root.addView(bar, hig.mp())
         setContentView(root)
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, i ->
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, i ->
             val b = i.getInsets(WindowInsetsCompat.Type.systemBars())
             content.setPadding(0, b.top, 0, 0); bar.setPadding(0, 0, 0, b.bottom); i
         }
         current = savedInstanceState?.getInt(EXTRA_TAB) ?: intent.getIntExtra(EXTRA_TAB, TAB_ISLAND)
-        intent.getStringExtra(EXTRA_MODULE)?.let { modules.focusPkg = it }
         show(current)
 
-        // Keep the live preview and module cards current.
-        // Refreshes are merged (modules, tools and tiles often change together) and never rescan.
         lifecycleScope.launch { IslandRepository.activities.collect { if (current == TAB_ISLAND) island.refreshPreview() } }
-        lifecycleScope.launch { ModuleRegistry.modules.collect { if (current == TAB_MODULES) refreshSoon() } }
-        lifecycleScope.launch { ModuleRegistry.tools.collect { if (current == TAB_MODULES) refreshSoon() } }
-        lifecycleScope.launch { ModuleRegistry.tiles.collect { if (current == TAB_ISLAND) refreshSoon() } }
-    }
-
-    private var refreshPending = false
-    private fun refreshSoon() {
-        if (refreshPending) return
-        refreshPending = true
-        content.post { refreshPending = false; if (!isFinishing) tabs[current].refresh() }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        intent.getStringExtra(EXTRA_MODULE)?.let { modules.focusPkg = it }
         if (intent.hasExtra(EXTRA_TAB)) show(intent.getIntExtra(EXTRA_TAB, current))
     }
 
-    override fun onSaveInstanceState(outState: Bundle) { super.onSaveInstanceState(outState); outState.putInt(EXTRA_TAB, current) }
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(EXTRA_TAB, current)
+    }
 
     override fun onResume() {
         super.onResume()
-        // Pick up modules installed, removed or changed while we were away (publishes only real changes).
-        ModuleRegistry.rescan()
         tabs[current].refresh()
         if (!Setup.ready(this)) bar.badge(TAB_ISLAND, "!")
     }
 
     private fun show(i: Int) {
-        current = i.coerceIn(0, 2)
+        current = i.coerceIn(0, 1)
         content.removeAllViews()
         content.addView(tabs[current].root)
         bar.select(current)

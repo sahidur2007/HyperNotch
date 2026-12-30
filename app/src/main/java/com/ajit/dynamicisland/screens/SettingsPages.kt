@@ -13,7 +13,6 @@ import com.ajit.dynamicisland.core.IslandDebug
 import com.ajit.dynamicisland.core.IslandRepository
 import com.ajit.dynamicisland.core.NotificationParser
 import com.ajit.dynamicisland.core.Prefs
-import com.ajit.dynamicisland.core.modules.ModuleRegistry
 import com.ajit.dynamicisland.core.tools.ToolCatalog
 import com.ajit.dynamicisland.core.tools.ToolLayout
 import com.ajit.dynamicisland.core.tools.ToolNeed
@@ -196,10 +195,6 @@ class SettingsPages(private val a: AppCompatActivity, private val hig: Hig, priv
     private fun iconRes(id: String) = ToolCatalog.def(id)?.icon ?: R.drawable.ic_apps
 
     private fun toolLabelIcon(id: String): Triple<String, android.graphics.drawable.Drawable?, Boolean> {
-        if (id.startsWith(ModuleRegistry.TOOL_PREFIX)) {
-            val t = ModuleRegistry.tool(id)
-            return Triple(t?.label ?: "Module tool (not connected)", t?.icon, false)
-        }
         return if (ToolCatalog.isApp(id)) {
             val pkg = ToolCatalog.appPackage(id)
             Triple(NotificationParser.appLabel(a, pkg), NotificationParser.appIcon(a, pkg), false)
@@ -208,12 +203,8 @@ class SettingsPages(private val a: AppCompatActivity, private val hig: Hig, priv
 
     private fun addToolDialog() {
         val current = prefs.tools.toSet()
-        ModuleRegistry.start(a)
-        val builtIn = ToolCatalog.builtIn.filter { it.id !in current }
+        val available = ToolCatalog.builtIn.filter { it.id !in current }
             .map { it.id to "${it.label}  ·  ${it.category}" + if (it.need == ToolNeed.DND_ACCESS) " (asks for DND access)" else "" }
-        val fromModules = ModuleRegistry.tools.value.filter { it.fullId !in current }
-            .map { t -> t.fullId to "${t.label}  ·  ${NotificationParser.appLabel(a, t.pkg)}" }
-        val available = builtIn + fromModules
         if (available.isEmpty()) { toast("All tools are already added"); return }
         val checked = BooleanArray(available.size)
         MaterialAlertDialogBuilder(a).setTitle("Add tools")
@@ -243,18 +234,8 @@ class SettingsPages(private val a: AppCompatActivity, private val hig: Hig, priv
 
     // ---- Smart Inbox ----
     private fun smart() {
-        val ai = com.ajit.dynamicisland.sdk.ai.AiClient
-        val footer = when {
-            !ai.isInstalled(a) -> "Install the AI Engine module to use these. Everything runs on your phone."
-            !ai.isTrusted(a) -> "⚠ The installed AI Engine isn't signed by the same developer as this app, so Smart Inbox won't use it."
-            else -> "Uses the AI Engine module on this phone. When a feature is on, the text of the notifications involved goes to that module only, never to the internet. One-time codes are masked first."
-        }
-        val s = hig.section(column, footer = footer)
-        sw(s, "Catch me up", Prefs.SMART_DIGEST, false, "A summary of what's unread, in the Inbox and as an island tool")
-        sw(s, "Suggest replies", Prefs.SMART_REPLIES, false, "✨ next to Reply in the island")
-        if (!ai.isInstalled(a)) hig.section(column).add(hig.action("Get the AI Engine") {
-            Setup.tryStart(a, Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ajitpal/dynamic-island-android/releases/latest")))
-        })
+        hig.section(column, footer = "All-in-one offline build: external AI Engine modules are disabled.")
+            .add(hig.row("Offline mode", "Notifications stay 100% on this phone"))
     }
 
     // ---- Duplicate pop-ups ----
@@ -319,7 +300,6 @@ class SettingsPages(private val a: AppCompatActivity, private val hig: Hig, priv
             "Island mode" to d.mode, "Hidden because" to d.hiddenReason,
             "Status bar (overlay)" to d.statusBarReported.toString(), "Foreground app" to d.foreground,
             "Last peek" to d.lastPeek, "Last notification" to d.lastNotification, "Geometry" to d.geometry,
-            "Modules" to ModuleRegistry.summary(),
             "Activities (${acts.size})" to acts.joinToString { it.kind.name + ":" + it.title }.ifEmpty { "none" },
             "Phone" to "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} · Android ${android.os.Build.VERSION.RELEASE}",
         )
