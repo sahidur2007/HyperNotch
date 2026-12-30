@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0 Begining (30 Dec 2026): First All-in-One Release
+- First official GitHub Release of **Dynamic Island SR** (`com.sr.dynamicisland`) as a clean, standalone, offline APK with zero external add-on modules.
+- Built-in compact **Charging Information** pill (`⚡ %`, `°C`, `W`) flanking the camera cutout with dynamic thermal colors, expanded stats card, and independent toggle under the **What shows** tab.
+- 3-tab navigation: `Island` · `What shows` · `Settings`.
+- Automated signed GitHub Release publishing directly from CI instead of workflow artifacts.
+- Updated repository presentation, README header banner, complete feature list, and privacy documentation.
+
 ## 2.4.2 (12 Dec 2026): The island stays put, and a slimmer pill
 Fixes from [issue #5](https://github.com/ajitpal/dynamic-island-android/issues/5) (Redmi Note 14, Android 15) and [issue #3](https://github.com/ajitpal/dynamic-island-android/issues/3) (Galaxy S24 Ultra, Android 17).
 - **Fixed: the island jumped sideways and back when you tapped, expanded or closed it** (and when something new came in). The island's window was moved and resized on every change, and Android showed the old picture in the new place for a frame before it redrew: a shiver or flicker. The island is now drawn in a window that never moves sideways (only its height changes, from the top), and an invisible window the size of the island takes the touches and hands them on, so the status bar around the island still works as before.

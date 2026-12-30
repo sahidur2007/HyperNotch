@@ -51,7 +51,7 @@ class SettingsTab(private val a: AppCompatActivity, private val hig: Hig) : Tab 
         val about = hig.section(dynamic, "About",
             "Dynamic Island SR v${a.packageManager.getPackageInfo(a.packageName, 0).versionName} · All-in-one build")
         about.add(hig.nav("Check for Updates", R.drawable.ic_download, Hig.Tile.GRAY) {
-            web("https://github.com/sahidur2007/my-dynamic-island/actions")
+            web("https://github.com/sahidur2007/my-dynamic-island/releases")
         })
         about.add(hig.nav("Privacy", R.drawable.ic_shield, Hig.Tile.BLUE) {
             web("https://github.com/sahidur2007/my-dynamic-island/blob/main/PRIVACY.md")

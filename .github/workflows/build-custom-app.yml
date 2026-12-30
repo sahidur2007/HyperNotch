@@ -1,10 +1,13 @@
-name: Build Custom Dynamic Island APK
+name: Release Dynamic Island SR
 
 on:
   push:
     branches: ["main"]
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -43,18 +46,75 @@ jobs:
           fi
 
       - name: Build signed Release APK
+        id: build_apk
         run: |
           VERSION_CODE=$((27 + GITHUB_RUN_NUMBER))
-          VERSION_NAME="2.4.2-sr.${GITHUB_RUN_NUMBER}"
+          VERSION_NAME="1.0 Begining"
+          TAG="v1.0"
+          APK_NAME="DynamicIslandSR-v1.0-Begining.apk"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
           echo "Building version $VERSION_NAME ($VERSION_CODE)"
           ./gradlew :app:assembleRelease \
             -PversionCode="$VERSION_CODE" \
             -PversionName="$VERSION_NAME" \
             --no-daemon
+          SRC_APK=$(ls app/build/outputs/apk/release/*.apk | head -n 1)
+          mkdir -p dist
+          cp "$SRC_APK" "dist/$APK_NAME"
+          SHA256=$(sha256sum "dist/$APK_NAME" | awk '{print $1}')
+          echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
 
-      - name: Upload signed Dynamic Island APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: my-dynamic-island-apk
-          path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
+      - name: Publish GitHub Release
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.build_apk.outputs.tag }}
+          VERSION_NAME: ${{ steps.build_apk.outputs.version_name }}
+          VERSION_CODE: ${{ steps.build_apk.outputs.version_code }}
+          APK_NAME: ${{ steps.build_apk.outputs.apk_name }}
+          SHA256: ${{ steps.build_apk.outputs.sha256 }}
+        run: |
+          cat <<EOF > dist/NOTES.md
+          # Dynamic Island SR — ${VERSION_NAME}
+
+          First all-in-one release of **Dynamic Island SR** (\`com.sr.dynamicisland\`) — clean single APK, 100% offline, zero ads, and zero external add-on modules.
+
+          ## Highlights
+          - **Built-in Compact Charging Information Pill** — live battery %, temperature (°C), and watts (W) flanking the camera cutout with thermal color accents, expanded card (voltage, current, plug type, ETA), and independent toggle in **What shows**.
+          - **Live Activities & Notifications** — Messages with quick reply, Now Playing media controls, Calls, Timers & Stopwatches, Navigation, Progress bars, Live Scores / Live Updates, Payment confirmations (UPI & tap-to-pay), and Screen/Voice Recording (\`REC\`).
+          - **Three Activities at Once** — primary island + side bubble with \`+N\` badge and tap-to-switch / long-press list.
+          - **Idle Info Pill** — optional Time, Battery, Date, Next Alarm, Unread count, or Network indicators when idle.
+          - **Encrypted On-Device Inbox** — AES-256-GCM + Android Keystore storage with search, filters, and OTP extraction.
+          - **28 Built-in Island Tools + Any App** — paged quick-action dock, pinned notes, and Quick Settings toggle tile.
+          - **7 Themes & Full Calibration** — iPhone Black/Glass, Light, Rose, Ocean, Lavender, Graphite, sizing sliders, pop-up width/text size, and red calibration overlay.
+          - **100% Offline & Private** — no \`INTERNET\` permission, no backups, no tracking.
+
+          ## Package Details
+          - **Version Name:** \`${VERSION_NAME}\`
+          - **Version Code:** \`${VERSION_CODE}\`
+          - **Package ID:** \`com.sr.dynamicisland\`
+          - **Android:** 12+ (API 31+)
+          - **File:** \`${APK_NAME}\`
+          - **SHA-256:** \`${SHA256}\`
+          EOF
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "dist/$APK_NAME" --clobber
+            gh release edit "$TAG" \
+              --title "Dynamic Island SR ${VERSION_NAME}" \
+              --notes-file dist/NOTES.md \
+              --latest
+          else
+            gh release create "$TAG" "dist/$APK_NAME" \
+              --title "Dynamic Island SR ${VERSION_NAME}" \
+              --notes-file dist/NOTES.md \
+              --target "$GITHUB_SHA" \
+              --latest
+          fi
+
+      - name: Clean up signing key
+        if: always()
+        run: rm -f sr-release.jks keystore.properties
