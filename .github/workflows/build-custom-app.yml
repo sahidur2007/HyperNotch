@@ -25,12 +25,36 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Run unit tests & build Debug APK
-        run: ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon
+      - name: Configure persistent signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > sr-release.jks
+            cat <<EOF > keystore.properties
+          storeFile=sr-release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+          fi
 
-      - name: Upload Dynamic Island APK
+      - name: Run unit tests & build signed Release APK
+        run: |
+          VERSION_CODE=$((27 + GITHUB_RUN_NUMBER))
+          VERSION_NAME="2.4.2-sr.${GITHUB_RUN_NUMBER}"
+          echo "Building version $VERSION_NAME ($VERSION_CODE)"
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease \
+            -PversionCode="$VERSION_CODE" \
+            -PversionName="$VERSION_NAME" \
+            --no-daemon
+
+      - name: Upload signed Dynamic Island APK
         uses: actions/upload-artifact@v4
         with:
-          name: my-dynamic-island-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: my-dynamic-island-apk
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error

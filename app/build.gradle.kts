@@ -20,8 +20,8 @@ android {
         applicationId = "com.sr.dynamicisland"
         minSdk = 31          // Android 12+ (Poco M8 ships with Android 15 / HyperOS)
         targetSdk = 35
-        versionCode = 27
-        versionName = "2.4.2"
+        versionCode = (project.findProperty("versionCode") as? String)?.toIntOrNull() ?: 27
+        versionName = (project.findProperty("versionName") as? String) ?: "2.4.2"
     }
 
     signingConfigs {
