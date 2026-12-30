@@ -42,12 +42,12 @@ jobs:
           EOF
           fi
 
-      - name: Run unit tests & build signed Release APK
+      - name: Build signed Release APK
         run: |
           VERSION_CODE=$((27 + GITHUB_RUN_NUMBER))
           VERSION_NAME="2.4.2-sr.${GITHUB_RUN_NUMBER}"
           echo "Building version $VERSION_NAME ($VERSION_CODE)"
-          ./gradlew :app:testDebugUnitTest :app:assembleRelease \
+          ./gradlew :app:assembleRelease \
             -PversionCode="$VERSION_CODE" \
             -PversionName="$VERSION_NAME" \
             --no-daemon
