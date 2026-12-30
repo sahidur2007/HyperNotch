@@ -5,6 +5,9 @@
 - Built-in compact **Charging Information** pill (`⚡ %`, `°C`, `W`) flanking the camera cutout with dynamic thermal colors, expanded stats card, and independent toggle under the **What shows** tab.
 - 3-tab navigation: `Island` · `What shows` · `Settings`.
 - Automated signed GitHub Release publishing directly from CI instead of workflow artifacts.
+- **Improved Unlock Animation:** HyperOS & iOS Face-Unlock-inspired emerald scan ring, lifting/opening padlock shackle, subtle pulse, and soft emerald rim glow.
+- **Improved Personal Hotspot (Realme / ColorOS style):** Opens as a full popup when turned on, then shrinks tightly around the camera cutout with an animated green router antenna and live device count. Tapping expands to show connected devices count and opens Tether/Hotspot settings directly.
+- **Compact Charging Pill:** Shrunk tightly around the camera cutout showing an animated green flash indicator on the left and battery percentage on the right (tap for watts, temperature, voltage, current, plug type, and ETA).
 - Updated repository presentation, README header banner, complete feature list, and privacy documentation.
 
 ## 2.4.2 (12 Dec 2026): The island stays put, and a slimmer pill

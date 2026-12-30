@@ -69,29 +69,33 @@ class ContentBinder(private val ctx: Context, private val host: Host) {
     fun bindCompact(a: IslandActivity, left: FrameLayout, right: FrameLayout, size: Int) {
         left.removeAllViews(); right.removeAllViews()
         if (a.kind == Kind.CHARGING) {
-            val leftRow = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-            }
-            val iconSize = (size * 0.72f).toInt().coerceAtLeast(dp(12))
-            leftRow.addView(leading(a, iconSize), LinearLayout.LayoutParams(iconSize, iconSize))
-            val pctText = a.appLabel ?: ""
-            if (pctText.isNotEmpty()) {
-                leftRow.addView(
-                    label(pctText, a.accent, 11f, bold = true).apply {
-                        setPadding(dp(3), 0, 0, 0)
-                    }
-                )
-            }
-            left.addView(leftRow, FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.START or Gravity.CENTER_VERTICAL,
-            ))
-            val rightText = a.compactText ?: ""
-            val rightView = label(rightText, pal.fg, 11f, bold = true)
-            right.addView(rightView, trailingParams())
-            rightView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            val boltSize = (size * 0.96f).toInt().coerceAtLeast(dp(15))
+            val bolt = ChargingBoltView(ctx).apply { color = a.accent }
+            left.addView(bolt, FrameLayout.LayoutParams(boltSize, boltSize, Gravity.START or Gravity.CENTER_VERTICAL))
+            val pctView = label(a.compactText ?: "", pal.fg, 11.5f, bold = true)
+            right.addView(pctView, trailingParams())
+            bolt.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            pctView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            return
+        }
+        if (a.kind == Kind.HOTSPOT) {
+            val antennaSize = (size * 0.98f).toInt().coerceAtLeast(dp(16))
+            val antenna = RouterAntennaView(ctx).apply { color = a.accent }
+            left.addView(antenna, FrameLayout.LayoutParams(antennaSize, antennaSize, Gravity.START or Gravity.CENTER_VERTICAL))
+            val countView = label(a.compactText ?: "On", a.accent, 11.5f, bold = true)
+            right.addView(countView, trailingParams())
+            antenna.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            countView.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            return
+        }
+        if (a.id == com.ajit.dynamicisland.core.SystemEventMonitor.UNLOCK_ID) {
+            val lockSize = (size * 1.08f).toInt().coerceAtLeast(dp(20))
+            val unlock = FaceUnlockView(ctx).apply { color = a.accent }
+            left.addView(unlock, FrameLayout.LayoutParams(lockSize, lockSize, Gravity.START or Gravity.CENTER_VERTICAL))
+            val tv = label("Unlocked", a.accent, 12f, bold = true)
+            right.addView(tv, trailingParams())
+            unlock.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            tv.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
             return
         }
         val hidden = host.hideContent(a)
@@ -128,6 +132,9 @@ class ContentBinder(private val ctx: Context, private val host: Host) {
 
     /** Round image (album art / avatar) or icon for the left side of the pill. */
     private fun leading(a: IslandActivity, size: Int): View {
+        if (a.kind == Kind.HOTSPOT) return RouterAntennaView(ctx).apply { color = a.accent }
+        if (a.kind == Kind.CHARGING) return ChargingBoltView(ctx).apply { color = a.accent }
+        if (a.id == com.ajit.dynamicisland.core.SystemEventMonitor.UNLOCK_ID) return FaceUnlockView(ctx).apply { color = a.accent }
         val iv = ImageView(ctx)
         when {
             a.image != null && !host.hideContent(a) -> {

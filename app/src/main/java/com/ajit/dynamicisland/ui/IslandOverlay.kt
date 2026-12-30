@@ -484,26 +484,55 @@ class IslandOverlay(
                 expandedHost.isVisible = false
                 compactRow.isVisible = true
                 privacyDot.isVisible = privacy
-                if (act.kind == Kind.CHARGING) {
-                    val pillH = (g.compactH * 0.80f).roundToInt().coerceAtLeast(g.idleH + dp(2))
-                    compactLeft.setPadding(dp(8), 0, 0, 0)
-                    compactRight.setPadding(0, 0, if (privacy) dp(20) else dp(8), 0)
-                    binder.bindCompact(act, compactLeft, compactRight, (pillH * 0.72f).roundToInt())
-                    val extra = (pillH * 3.1f * prefs.widthScale).roundToInt()
-                    applyLook(act)
-                    setBubble(secondary)
-                    animateTo((g.compactW + extra).coerceAtMost(g.screenW - dp(24)), pillH, pillRadius(pillH))
-                    if (swap) fadeIn(compactRow)
-                } else {
-                    compactLeft.setPadding((g.compactH * 0.18f).roundToInt(), 0, 0, 0)
-                    compactRight.setPadding(0, 0, if (privacy) dp(22) else dp(12), 0)
-                    binder.bindCompact(act, compactLeft, compactRight, (g.compactH * 0.74f).roundToInt())
-                    val wide = act.kind in setOf(Kind.MESSAGE, Kind.NOTE, Kind.NAVIGATION, Kind.GENERIC)
-                    val extra = (g.compactH * (if (wide) 5.2f else 3.2f) * prefs.widthScale).roundToInt()
-                    applyLook(act)
-                    setBubble(secondary)
-                    animateTo((g.compactW + extra).coerceAtMost(g.screenW - dp(24)), g.compactH, pillRadius(g.compactH))
-                    if (swap) fadeIn(compactRow)
+                when {
+                    act.kind == Kind.CHARGING -> {
+                        val pillH = (g.compactH * 0.78f).roundToInt().coerceAtLeast(g.idleH + dp(2))
+                        compactLeft.setPadding(dp(7), 0, 0, 0)
+                        compactRight.setPadding(0, 0, if (privacy) dp(20) else dp(8), 0)
+                        binder.bindCompact(act, compactLeft, compactRight, (pillH * 0.74f).roundToInt())
+                        val sidePad = (if (privacy) dp(12) else 0)
+                        val tightW = ((g.camGap + dp(68) + sidePad) * prefs.widthScale).roundToInt()
+                        val minW = g.camGap + dp(56)
+                        applyLook(act)
+                        setBubble(secondary)
+                        animateTo(max(tightW, minW).coerceAtMost(g.screenW - dp(24)), pillH, pillRadius(pillH))
+                        if (swap) fadeIn(compactRow)
+                    }
+                    act.kind == Kind.HOTSPOT -> {
+                        val pillH = (g.compactH * 0.82f).roundToInt().coerceAtLeast(g.idleH + dp(2))
+                        compactLeft.setPadding(dp(7), 0, 0, 0)
+                        compactRight.setPadding(0, 0, if (privacy) dp(20) else dp(9), 0)
+                        binder.bindCompact(act, compactLeft, compactRight, (pillH * 0.78f).roundToInt())
+                        val sidePad = (if (privacy) dp(12) else 0)
+                        val tightW = ((g.camGap + dp(56) + sidePad) * prefs.widthScale).roundToInt()
+                        val minW = g.camGap + dp(46)
+                        applyLook(act)
+                        setBubble(secondary)
+                        animateTo(max(tightW, minW).coerceAtMost(g.screenW - dp(24)), pillH, pillRadius(pillH))
+                        if (swap) fadeIn(compactRow)
+                    }
+                    act.id == com.ajit.dynamicisland.core.SystemEventMonitor.UNLOCK_ID -> {
+                        val pillH = g.compactH
+                        compactLeft.setPadding(dp(8), 0, 0, 0)
+                        compactRight.setPadding(0, 0, if (privacy) dp(22) else dp(12), 0)
+                        binder.bindCompact(act, compactLeft, compactRight, (pillH * 0.78f).roundToInt())
+                        val extra = (pillH * 3.0f * prefs.widthScale).roundToInt()
+                        applyLook(act)
+                        setBubble(secondary)
+                        animateTo((g.compactW + extra).coerceAtMost(g.screenW - dp(24)), pillH, pillRadius(pillH))
+                        if (swap) fadeIn(compactRow)
+                    }
+                    else -> {
+                        compactLeft.setPadding((g.compactH * 0.18f).roundToInt(), 0, 0, 0)
+                        compactRight.setPadding(0, 0, if (privacy) dp(22) else dp(12), 0)
+                        binder.bindCompact(act, compactLeft, compactRight, (g.compactH * 0.74f).roundToInt())
+                        val wide = act.kind in setOf(Kind.MESSAGE, Kind.NOTE, Kind.NAVIGATION, Kind.GENERIC)
+                        val extra = (g.compactH * (if (wide) 5.2f else 3.2f) * prefs.widthScale).roundToInt()
+                        applyLook(act)
+                        setBubble(secondary)
+                        animateTo((g.compactW + extra).coerceAtMost(g.screenW - dp(24)), g.compactH, pillRadius(g.compactH))
+                        if (swap) fadeIn(compactRow)
+                    }
                 }
             }
             Mode.EXPANDED -> {
@@ -651,6 +680,8 @@ class IslandOverlay(
         val col = (alpha shl 24) or (p.bg and 0x00FFFFFF)
         pillBg.setColor(col)
         when {
+            a?.id == com.ajit.dynamicisland.core.SystemEventMonitor.UNLOCK_ID ->
+                pillBg.setStroke(dp(1.5f), 0xAA34C759.toInt())
             prefs.outline -> pillBg.setStroke(dp(1.5f), ((a?.accent ?: p.fg) and 0x00FFFFFF) or (0x99 shl 24))
             p.stroke != 0 -> pillBg.setStroke(dp(1f), p.stroke)
             else -> pillBg.setStroke(0, Color.TRANSPARENT)

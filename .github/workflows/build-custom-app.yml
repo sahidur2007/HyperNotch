@@ -83,7 +83,9 @@ jobs:
           First all-in-one release of **Dynamic Island SR** (\`com.sr.dynamicisland\`) — clean single APK, 100% offline, zero ads, and zero external add-on modules.
 
           ## Highlights
-          - **Built-in Compact Charging Information Pill** — live battery %, temperature (°C), and watts (W) flanking the camera cutout with thermal color accents, expanded card (voltage, current, plug type, ETA), and independent toggle in **What shows**.
+          - **Compact Charging Information Pill** — tightly shrunk around the camera cutout with an animated green flash indicator on the left and battery % on the right. Tap to expand for real-time watts, temperature (°C), voltage, current, plug type, and ETA.
+          - **Personal Hotspot (Realme / ColorOS style)** — opens as a full popup when turned on, then shrinks tightly around the camera cutout with an animated green router antenna and live device count. Tap to see how many devices are connected and open Hotspot Settings.
+          - **Face-Unlock-Style Unlock Animation** — HyperOS & iOS-inspired emerald scan ring, lifting/opening padlock shackle, pulse, and soft emerald rim glow.
           - **Live Activities & Notifications** — Messages with quick reply, Now Playing media controls, Calls, Timers & Stopwatches, Navigation, Progress bars, Live Scores / Live Updates, Payment confirmations (UPI & tap-to-pay), and Screen/Voice Recording (\`REC\`).
           - **Three Activities at Once** — primary island + side bubble with \`+N\` badge and tap-to-switch / long-press list.
           - **Idle Info Pill** — optional Time, Battery, Date, Next Alarm, Unread count, or Network indicators when idle.

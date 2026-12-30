@@ -27,6 +27,8 @@ object IslandRepository {
     val cameraInUse = MutableStateFlow(false)
     val micInUse = MutableStateFlow(false)
     val torchOn = MutableStateFlow(false)
+    /** Connected hotspot devices (null = active but count unknown). */
+    val hotspotDevices = MutableStateFlow<Int?>(null)
 
     fun upsert(a: IslandActivity) {
         var changed = false

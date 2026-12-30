@@ -68,14 +68,30 @@ class SystemEventMonitor(private val ctx: Context, private val prefs: Prefs) {
                     if (level >= 0 && System.currentTimeMillis() - lastBtAt < 15_000) showBt(lastBtName, level)
                 }
                 Intent.ACTION_USER_PRESENT -> if (prefs.unlockAnim) {
-                    show("Unlocked", "Welcome back", "", R.drawable.ic_lock_open, Colors.GREEN, 1300)
+                    showUnlock()
                 }
                 NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED -> {
                     val nm = ctx.getSystemService(NotificationManager::class.java)
                     val on = nm.currentInterruptionFilter != NotificationManager.INTERRUPTION_FILTER_ALL
                     show("Do Not Disturb", if (on) "On – notifications are silenced" else "Off", if (on) "On" else "Off", R.drawable.ic_moon, if (on) Colors.PURPLE else Colors.GRAY)
                 }
-                ACTION_HOTSPOT -> hotspot(i.getIntExtra("wifi_state", 0) == 13)
+                ACTION_HOTSPOT -> {
+                    val state = i.getIntExtra("wifi_state", 0)
+                    when (state) {
+                        13 -> hotspot(true) // WIFI_AP_STATE_ENABLED
+                        10, 11 -> hotspot(false) // DISABLING / DISABLED
+                    }
+                }
+                ACTION_HOTSPOT_CLIENT, ACTION_HOTSPOT_CLIENT_MTK, ACTION_HOTSPOT_CONNECTION -> {
+                    val c = extractClientExtra(i)
+                    if (c != null) {
+                        notifOrBroadcastHotspotCount = c
+                        IslandRepository.hotspotDevices.value = c
+                        if (hotspotActive) publishHotspot(peek = false)
+                    } else if (hotspotActive) {
+                        probeHotspotClients()
+                    }
+                }
                 ACTION_NFC -> if (prefs.connectivity) {
                     when (i.getIntExtra(EXTRA_NFC_STATE, 0)) {
                         3 -> show("NFC", "On – ready to tap & pay", "On", R.drawable.ic_nfc, Colors.BLUE)
@@ -96,7 +112,24 @@ class SystemEventMonitor(private val ctx: Context, private val prefs: Prefs) {
     private var lastBtName: String? = null
     private var lastBtAt = 0L
     private var offline = false
+    private var hotspotActive = false
+    private var notifOrBroadcastHotspotCount: Int? = null
+    private var lastPublishedHotspotCount: Int? = Int.MIN_VALUE
     private val cm = ctx.getSystemService(ConnectivityManager::class.java)
+
+    private val hotspotTick = object : Runnable {
+        override fun run() {
+            if (!hotspotActive || !prefs.connectivity) return
+            val repoCount = IslandRepository.hotspotDevices.value
+            if (repoCount != null) {
+                notifOrBroadcastHotspotCount = repoCount
+                if (repoCount != lastPublishedHotspotCount) publishHotspot(peek = false)
+            } else {
+                probeHotspotClients()
+            }
+            handler.postDelayed(this, 3000L)
+        }
+    }
 
     private val netCallback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) { handler.post { online(true) } }
@@ -116,21 +149,107 @@ class SystemEventMonitor(private val ctx: Context, private val prefs: Prefs) {
         if (ok && offline) { offline = false; show("Back online", "Internet connection restored", "Online", R.drawable.ic_wifi, Colors.GREEN, 2200) }
     }
 
+    private fun extractClientExtra(i: Intent): Int? {
+        val keys = listOf(
+            "android.net.wifi.extra.WIFI_AP_CLIENT_COUNT",
+            "connected_devices", "client_count", "num_clients", "device_count",
+            "wifi_ap_client_count", "current_connect_num",
+        )
+        for (k in keys) {
+            if (i.hasExtra(k)) {
+                val v = i.getIntExtra(k, -1)
+                if (v >= 0) return v.coerceIn(0, 99)
+            }
+        }
+        return null
+    }
+
+    private fun probeHotspotClients() {
+        try {
+            val arp = java.io.File("/proc/net/arp")
+            if (arp.canRead()) {
+                val count = HotspotParser.countArpClients(arp.readText())
+                if (notifOrBroadcastHotspotCount == null && count != lastPublishedHotspotCount) {
+                    IslandRepository.hotspotDevices.value = count
+                    publishHotspot(peek = false)
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
     private fun hotspot(on: Boolean) {
         if (on && prefs.connectivity) {
-            IslandRepository.upsert(
-                IslandActivity(
-                    id = HOTSPOT_ID, kind = Kind.TOOL, packageName = ctx.packageName,
-                    title = "Personal hotspot", text = "Sharing your mobile data",
-                    icon = ContextCompat.getDrawable(ctx, R.drawable.ic_hotspot), tintIcon = true,
-                    accent = Colors.GREEN, compactText = "Hotspot",
-                    actions = listOf(IslandAction("Settings", onClick = {
-                        try { ctx.startActivity(android.content.Intent(Settings.ACTION_WIRELESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
-                    })),
-                    contentHash = 1,
-                )
+            val wasActive = hotspotActive
+            hotspotActive = true
+            if (!wasActive) {
+                lastPublishedHotspotCount = Int.MIN_VALUE
+                notifOrBroadcastHotspotCount = IslandRepository.hotspotDevices.value
+                publishHotspot(peek = true)
+                handler.removeCallbacks(hotspotTick)
+                handler.postDelayed(hotspotTick, 2500L)
+            } else {
+                publishHotspot(peek = false)
+            }
+        } else {
+            hotspotActive = false
+            notifOrBroadcastHotspotCount = null
+            lastPublishedHotspotCount = Int.MIN_VALUE
+            handler.removeCallbacks(hotspotTick)
+            IslandRepository.hotspotDevices.value = null
+            IslandRepository.remove(HOTSPOT_ID)
+        }
+    }
+
+    private fun publishHotspot(peek: Boolean) {
+        if (!prefs.connectivity) {
+            IslandRepository.remove(HOTSPOT_ID)
+            return
+        }
+        val count = IslandRepository.hotspotDevices.value ?: notifOrBroadcastHotspotCount
+        lastPublishedHotspotCount = count
+        IslandRepository.upsert(
+            IslandActivity(
+                id = HOTSPOT_ID,
+                kind = Kind.HOTSPOT,
+                packageName = ctx.packageName,
+                title = "Personal hotspot",
+                text = HotspotParser.expandedSubtitle(count),
+                icon = ContextCompat.getDrawable(ctx, R.drawable.ic_hotspot),
+                tintIcon = true,
+                accent = Colors.GREEN,
+                compactText = HotspotParser.compactLabel(count),
+                actions = listOf(IslandAction("Settings", onClick = {
+                    val tether = Intent("android.settings.TETHER_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    val fallback = Intent(Settings.ACTION_WIRELESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    try { ctx.startActivity(tether) } catch (_: Exception) {
+                        try { ctx.startActivity(fallback) } catch (_: Exception) {}
+                    }
+                })),
+                peek = peek,
+                peekMs = 3000L,
+                contentHash = (count ?: -1) + if (peek) 1000 else 0,
             )
-        } else IslandRepository.remove(HOTSPOT_ID)
+        )
+    }
+
+    private fun showUnlock() {
+        val now = System.currentTimeMillis()
+        IslandRepository.upsert(
+            IslandActivity(
+                id = UNLOCK_ID,
+                kind = Kind.SYSTEM,
+                packageName = ctx.packageName,
+                title = "Unlocked",
+                text = "Welcome back",
+                icon = ContextCompat.getDrawable(ctx, R.drawable.ic_lock_open),
+                tintIcon = true,
+                accent = Colors.GREEN,
+                compactText = "Unlocked",
+                peek = false,
+                expiresAt = now + 2200L,
+                contentHash = now.toInt(),
+            )
+        )
     }
 
     /** Hidden-but-stable API; works on most phones, returns -1 when unavailable. */
@@ -190,6 +309,9 @@ class SystemEventMonitor(private val ctx: Context, private val prefs: Prefs) {
             addAction(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED)
             addAction(ACTION_BT_BATTERY)
             addAction(ACTION_HOTSPOT)
+            addAction(ACTION_HOTSPOT_CLIENT)
+            addAction(ACTION_HOTSPOT_CLIENT_MTK)
+            addAction(ACTION_HOTSPOT_CONNECTION)
             addAction(ACTION_NFC)
         }
         lastRinger = audioManager.ringerMode
@@ -205,6 +327,7 @@ class SystemEventMonitor(private val ctx: Context, private val prefs: Prefs) {
     }
 
     fun stop() {
+        handler.removeCallbacks(hotspotTick)
         chargingMonitor.stop()
         try { ctx.unregisterReceiver(receiver) } catch (_: Exception) {}
         try { cm?.unregisterNetworkCallback(netCallback) } catch (_: Exception) {}
@@ -246,10 +369,14 @@ class SystemEventMonitor(private val ctx: Context, private val prefs: Prefs) {
 
     companion object {
         const val HOTSPOT_ID = "sys:hotspot"
+        const val UNLOCK_ID = "sys:unlock"
         // Not in the public SDK but broadcast by the system on Android 12-16.
         const val ACTION_BT_BATTERY = "android.bluetooth.device.action.BATTERY_LEVEL_CHANGED"
         const val EXTRA_BT_BATTERY = "android.bluetooth.device.extra.BATTERY_LEVEL"
         const val ACTION_HOTSPOT = "android.net.wifi.WIFI_AP_STATE_CHANGED"
+        const val ACTION_HOTSPOT_CLIENT = "android.net.wifi.WIFI_AP_CLIENT_CHANGED"
+        const val ACTION_HOTSPOT_CLIENT_MTK = "com.mediatek.intent.action.WIFI_AP_CLIENT_CHANGED"
+        const val ACTION_HOTSPOT_CONNECTION = "android.net.wifi.WIFI_AP_CONNECTION_CHANGED"
         const val ACTION_NFC = "android.nfc.action.ADAPTER_STATE_CHANGED"
         const val EXTRA_NFC_STATE = "android.nfc.extra.ADAPTER_STATE"
     }

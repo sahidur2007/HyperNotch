@@ -129,6 +129,7 @@ class Prefs(context: Context) {
         Kind.NAVIGATION -> fNav
         Kind.PROGRESS -> fProgress
         Kind.SYSTEM, Kind.TOOL -> fSystem
+        Kind.HOTSPOT -> connectivity
         Kind.CHARGING -> fCharging
         Kind.NOTE -> true
         Kind.GENERIC -> fAll

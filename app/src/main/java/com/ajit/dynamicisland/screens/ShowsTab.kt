@@ -18,7 +18,7 @@ class ShowsTab(private val a: AppCompatActivity, private val hig: Hig) : Tab {
     override fun refresh() {
         dynamic.removeAllViews()
         val ch = hig.section(dynamic, "Charging")
-        sw(ch, "Charging information", Prefs.F_CHARGING, true, "Compact pill with %, temperature, and watts while charging")
+        sw(ch, "Charging information", Prefs.F_CHARGING, true, "Compact pill around camera with green flash and % (tap for watts, temp & ETA)")
 
         val s = hig.section(dynamic, "Show in the island")
         sw(s, "Messages and quick reply", Prefs.F_MESSAGES, true)

@@ -49,6 +49,7 @@ class IslandNotificationListener : NotificationListenerService() {
         // Pick up things already running (a timer, a download, navigation) but don't re-announce old messages.
         try {
             activeNotifications?.forEach { sbn ->
+                inspectHotspotNotification(sbn)
                 NotificationParser.parse(this, sbn, prefs)?.let {
                     if (it.kind != Kind.MESSAGE && it.kind != Kind.GENERIC) IslandRepository.upsert(it.copy(peek = false))
                 }
@@ -60,12 +61,15 @@ class IslandNotificationListener : NotificationListenerService() {
         connected = false
         handler.removeCallbacks(reconcile)
         media?.stop(); media = null
+        hotspotNotifKey = null
+        IslandRepository.hotspotDevices.value = null
         IslandRepository.removeWhere { it.id.startsWith("n:") }
         super.onListenerDisconnected()
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         sbn ?: return
+        inspectHotspotNotification(sbn)
         if (sbn.packageName != packageName) prefs.markSeen(sbn.packageName)
         var a = try { NotificationParser.parse(this, sbn, prefs) } catch (e: Exception) { null }
         // Silent / low-importance notifications still show in the island, but don't pop it open.
@@ -95,12 +99,34 @@ class IslandNotificationListener : NotificationListenerService() {
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         sbn ?: return
+        if (sbn.key == hotspotNotifKey) {
+            hotspotNotifKey = null
+            IslandRepository.hotspotDevices.value = null
+        }
         // We removed it ourselves ("move to island"): keep showing it until it expires.
         if (movedKeys.remove(sbn.key)) return
         IslandRepository.remove("n:" + sbn.key)
         InboxStore.liveIntents.remove(sbn.key)
     }
 
+    private fun inspectHotspotNotification(sbn: StatusBarNotification) {
+        val n = sbn.notification ?: return
+        val ex = n.extras ?: return
+        val title = ex.getCharSequence(android.app.Notification.EXTRA_TITLE_BIG)
+            ?: ex.getCharSequence(android.app.Notification.EXTRA_TITLE)
+        val text = ex.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT)
+            ?: ex.getCharSequence(android.app.Notification.EXTRA_TEXT)
+        val sub = ex.getCharSequence(android.app.Notification.EXTRA_SUB_TEXT)
+        val combined = listOfNotNull(title, text, sub).joinToString(" ")
+        if (com.ajit.dynamicisland.core.HotspotParser.looksLikeHotspotNotification(sbn.packageName, title, "$text ${sub ?: ""}")) {
+            hotspotNotifKey = sbn.key
+            com.ajit.dynamicisland.core.HotspotParser.extractDeviceCount(combined)?.let {
+                IslandRepository.hotspotDevices.value = it
+            }
+        }
+    }
+
+    @Volatile private var hotspotNotifKey: String? = null
     private val movedKeys: MutableSet<String> = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
 
     companion object {

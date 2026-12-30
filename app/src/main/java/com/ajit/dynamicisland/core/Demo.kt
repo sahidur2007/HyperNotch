@@ -102,9 +102,33 @@ object Demo {
         val now = System.currentTimeMillis()
         IslandRepository.upsert(
             IslandActivity(
-                id = "sys", kind = Kind.SYSTEM, packageName = ctx.packageName, title = "Charging",
-                text = "Battery 64%", icon = ContextCompat.getDrawable(ctx, R.drawable.ic_bolt), tintIcon = true,
-                accent = Colors.GREEN, compactText = "64%", expiresAt = now + 2800, contentHash = now.toInt(),
+                id = "demo:charging", kind = Kind.CHARGING, packageName = ctx.packageName,
+                title = "Fast charging · 64%",
+                text = "22.4W · 34.0°C · 4.21V · 5320 mA · AC · 28m left",
+                icon = ContextCompat.getDrawable(ctx, R.drawable.ic_bolt), tintIcon = true,
+                accent = Colors.GREEN, appLabel = "", compactText = "64%",
+                progress = 0.64f, expiresAt = now + 5000, contentHash = now.toInt(),
+            )
+        )
+    }
+
+    fun hotspot(context: Context) {
+        val ctx = context.applicationContext
+        val now = System.currentTimeMillis()
+        val count = 2
+        IslandRepository.hotspotDevices.value = count
+        IslandRepository.upsert(
+            IslandActivity(
+                id = "demo:hotspot", kind = Kind.HOTSPOT, packageName = ctx.packageName,
+                title = "Personal hotspot",
+                text = HotspotParser.expandedSubtitle(count),
+                icon = ContextCompat.getDrawable(ctx, R.drawable.ic_hotspot), tintIcon = true,
+                accent = Colors.GREEN, compactText = HotspotParser.compactLabel(count),
+                actions = listOf(IslandAction("Turn off", style = ActionStyle.NEGATIVE, onClick = {
+                    IslandRepository.hotspotDevices.value = null
+                    IslandRepository.remove("demo:hotspot")
+                })),
+                peek = true, peekMs = 3000L, contentHash = now.toInt(),
             )
         )
     }
@@ -132,8 +156,8 @@ object Demo {
     fun earbuds(context: Context) = sys(context.applicationContext, "sys", Kind.SYSTEM, "Redmi Buds 6",
         "Connected · battery 82%", "82%", R.drawable.ic_headphones, Colors.GREEN, 3200, progress = 0.82f)
 
-    fun unlock(context: Context) = sys(context.applicationContext, "sys", Kind.SYSTEM, "Unlocked", "Welcome back",
-        "", R.drawable.ic_lock_open, Colors.GREEN, 1300)
+    fun unlock(context: Context) = sys(context.applicationContext, SystemEventMonitor.UNLOCK_ID, Kind.SYSTEM,
+        "Unlocked", "Welcome back", "Unlocked", R.drawable.ic_lock_open, Colors.GREEN, 2200)
 
     fun recording(context: Context) {
         val ctx = context.applicationContext

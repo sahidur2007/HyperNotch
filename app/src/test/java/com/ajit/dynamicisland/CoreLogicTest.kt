@@ -53,4 +53,35 @@ class CoreLogicTest {
             PeekDedupe.signature("com.whatsapp", "priya", "dinner at 7? "),
         )
     }
+
+    // ---- Hotspot device-count parsing ----
+    @Test fun hotspotExtractsCountsFromCommonRomFormats() {
+        assertEquals(0, com.ajit.dynamicisland.core.HotspotParser.extractDeviceCount("No devices connected"))
+        assertEquals(1, com.ajit.dynamicisland.core.HotspotParser.extractDeviceCount("1 device connected"))
+        assertEquals(3, com.ajit.dynamicisland.core.HotspotParser.extractDeviceCount("Personal hotspot · 3 devices connected"))
+        assertEquals(2, com.ajit.dynamicisland.core.HotspotParser.extractDeviceCount("Connected devices: 2"))
+        assertEquals(4, com.ajit.dynamicisland.core.HotspotParser.extractDeviceCount("4/10 devices"))
+        assertNull(com.ajit.dynamicisland.core.HotspotParser.extractDeviceCount("Hotspot is turned on"))
+    }
+
+    @Test fun hotspotDetectsSystemNotificationsAndFormatsLabels() {
+        assertTrue(com.ajit.dynamicisland.core.HotspotParser.looksLikeHotspotNotification("com.android.settings", "Hotspot", "2 devices connected"))
+        assertEquals("0", com.ajit.dynamicisland.core.HotspotParser.compactLabel(0))
+        assertEquals("2", com.ajit.dynamicisland.core.HotspotParser.compactLabel(2))
+        assertEquals("On", com.ajit.dynamicisland.core.HotspotParser.compactLabel(null))
+        assertEquals("No devices connected", com.ajit.dynamicisland.core.HotspotParser.expandedSubtitle(0))
+        assertEquals("1 device connected", com.ajit.dynamicisland.core.HotspotParser.expandedSubtitle(1))
+        assertEquals("3 devices connected", com.ajit.dynamicisland.core.HotspotParser.expandedSubtitle(3))
+    }
+
+    @Test fun hotspotCountsArpClientsSafely() {
+        val sample = """
+            IP address       HW type     Flags       HW address            Mask     Device
+            192.168.43.12    0x1         0x2         aa:bb:cc:dd:ee:01     *        ap0
+            192.168.43.25    0x1         0x2         aa:bb:cc:dd:ee:02     *        swlan0
+            192.168.43.30    0x1         0x0         00:00:00:00:00:00     *        ap0
+            192.168.1.5      0x1         0x2         11:22:33:44:55:66     *        wlan0
+        """.trimIndent()
+        assertEquals(2, com.ajit.dynamicisland.core.HotspotParser.countArpClients(sample))
+    }
 }

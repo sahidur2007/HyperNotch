@@ -178,10 +178,9 @@ class ChargingMonitor(private val ctx: Context, private val prefs: Prefs) {
         val etaMin = if (etaMs > 0L) (etaMs / 60_000L).toInt() else null
 
         val wattsStr = ChargingMath.formatWatts(watts)
-        val tempCompact = "${tempC.roundToInt()}°"
         val tempFull = String.format(Locale.US, "%.1f°C", tempC)
-        val leftCompact = "$percent%"
-        val rightCompact = "$tempCompact $wattsStr"
+        val leftCompact = ""
+        val rightCompact = "$percent%"
 
         val title = when {
             isFull -> "Full · $percent%"
@@ -195,7 +194,7 @@ class ChargingMonitor(private val ctx: Context, private val prefs: Prefs) {
             ChargingMath.formatEta(etaMin)?.let { append(" · $it") }
         }
 
-        val hash = "$leftCompact|$rightCompact|$title|$body|$isFull".hashCode()
+        val hash = "$rightCompact|$title|$body|$isFull".hashCode()
         if (hash == lastHash && !peek) return
         lastHash = hash
 
@@ -210,7 +209,7 @@ class ChargingMonitor(private val ctx: Context, private val prefs: Prefs) {
                 icon = ContextCompat.getDrawable(ctx, R.drawable.ic_bolt),
                 tintIcon = true,
                 accent = accent,
-                // appLabel holds the left compact text (e.g. "78%"), compactText holds right ("34° 22.4W")
+                // Compact charging pill shows animated green flash indicator on left and percentage on right.
                 appLabel = leftCompact,
                 compactText = rightCompact,
                 progress = percent / 100f,

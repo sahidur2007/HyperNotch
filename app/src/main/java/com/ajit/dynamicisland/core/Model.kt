@@ -19,8 +19,9 @@ enum class Kind(val basePriority: Int) {
     LIVE(55),         // live scores & Android 16 "Live Updates" (promoted ongoing notifications)
     PROGRESS(50),     // downloads, uploads, food delivery, cab ETA (progress notifications)
     MESSAGE(45),      // incoming chat/SMS/email previews
+    HOTSPOT(28),      // compact router antenna pill (big popup on enable, shrinks around camera)
     TOOL(25),         // island tools: flashlight
-    CHARGING(22),     // compact always-on charging pill (%, temp, watts)
+    CHARGING(22),     // compact always-on charging pill (green flash left, % right)
     NOTE(20),         // a note the user pinned to the island
     GENERIC(10),      // any other notification (opt-in)
 }

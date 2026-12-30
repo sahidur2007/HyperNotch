@@ -45,14 +45,14 @@ Grab the latest signed APK directly from **[GitHub Releases](https://github.com/
 
 ### Built-in Compact Charging Information Pill
 - Automatically appears while charging and hides the moment you unplug.
-- **Ultra-compact layout:** `80%` of normal pill height with crisp `11sp` typography flanking your camera cutout — **`⚡ 78%`** on the left, **`34° 22.4W`** on the right.
+- **Tightly shrunk around the camera cutout:** Animated green flash indicator on the left and crisp percentage on the right (`⚡` · camera · **`78%`**).
 - **Real-time updates** every 2 seconds directly from Android's `BatteryManager`.
 - **Dynamic thermal & status colors:**
   - **Green** — Normal / Fast charging (`< 38°C`)
   - **Amber** — Warm (`≥ 38°C`)
   - **Red** — Hot (`≥ 42°C`)
   - **Blue** — Battery full
-- **Expanded Charging Card:** Displays charging status (*Charging*, *Fast charging* ≥ 18W, or *Full*), progress bar, live wattage (`W`), battery temperature (`°C`), voltage (`V`), current (`mA`), plug type (`AC` / `USB` / `Wireless` / `Dock`), and estimated time to full.
+- **Expanded Charging Card (tap the pill):** Displays charging status (*Charging*, *Fast charging* ≥ 18W, or *Full*), progress bar, live wattage (`W`), battery temperature (`°C`), voltage (`V`), current (`mA`), plug type (`AC` / `USB` / `Wireless` / `Dock`), and estimated time to full.
 - Toggle independently anytime from the **What shows** middle tab.
 
 ---
@@ -85,9 +85,9 @@ Every category can be switched on or off independently under **What shows**:
 - **Battery** — Low-battery warnings (`≤ 20%`).
 - **Audio & Focus** — Ringer mode switches (*Silent*, *Vibrate*, *Ring*) and *Do Not Disturb* status.
 - **Bluetooth & Headphones** — Device connection alerts with battery percentage readout (including delayed earbud battery updates) and wired headphone detection.
-- **Connectivity** — *No internet* / *Back online* alerts, Airplane mode status, NFC on/off glimpses, and an active **Personal Hotspot** pill with a quick Settings button.
+- **Connectivity** — *No internet* / *Back online* alerts, Airplane mode status, NFC on/off glimpses, and a Realme/ColorOS-inspired **Personal Hotspot** pill (expands with a big popup on enable, then shrinks around the camera as an animated **router antenna** with live connected-device count; tap to view connected devices and open Hotspot Settings).
 - **Flashlight** — Live active pill with a one-tap **Turn off** control.
-- **Unlock Animation** — Crisp confirmation animation on unlock (toggleable).
+- **Face-Unlock-Style Unlock Animation** — HyperOS / iOS-inspired emerald scan ring and animated padlock shackle popping open inside a softly glowing pill (toggleable).
 - **Privacy Indicators** — Colored in-use dots inside the island whenever the **camera** (green) or **microphone** (amber) is active.
 
 ---
