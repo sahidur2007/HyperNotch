@@ -12,7 +12,7 @@ import com.ajit.dynamicisland.core.Prefs
 import com.ajit.dynamicisland.ui.Themes
 import com.ajit.dynamicisland.ui.hig.Hig
 
-/** Tab 2: every setting, grouped like iPhone Settings; each row opens its own page. */
+/** Tab 3: settings, grouped cleanly; each row opens its own page. */
 class SettingsTab(private val a: AppCompatActivity, private val hig: Hig) : Tab {
     private val prefs = Prefs(a)
     private val page = hig.page("Settings")
@@ -30,7 +30,6 @@ class SettingsTab(private val a: AppCompatActivity, private val hig: Hig) : Tab 
             .add(onOffToggle(a, hig, prefs) { refresh() })
         val island = hig.section(dynamic, "Island")
         island.add(hig.nav("Look and fit", R.drawable.ic_palette, Hig.Tile.PURPLE, value = Themes.byId(prefs.theme).name) { open(PageActivity.LOOK) })
-        island.add(hig.nav("What shows", R.drawable.ic_eye, Hig.Tile.BLUE) { open(PageActivity.SHOWS) })
         island.add(hig.nav("Behaviour", R.drawable.ic_hand, Hig.Tile.ORANGE) { open(PageActivity.BEHAVIOUR) })
         island.add(hig.nav("Apps", R.drawable.ic_apps, Hig.Tile.INDIGO, value = appsValue()) { open(PageActivity.APPS) })
         island.add(hig.nav("Island tools", R.drawable.ic_tab_modules, Hig.Tile.TEAL, value = prefs.tools.size.toString()) { open(PageActivity.TOOLS) })
@@ -50,12 +49,16 @@ class SettingsTab(private val a: AppCompatActivity, private val hig: Hig) : Tab 
         help.add(hig.nav("Diagnostics", R.drawable.ic_info, Hig.Tile.GRAY) { open(PageActivity.DIAGNOSTICS) })
 
         val about = hig.section(dynamic, "About",
-            "v${a.packageManager.getPackageInfo(a.packageName, 0).versionName} · Open source (MIT) · All-in-one build")
+            "Dynamic Island SR v${a.packageManager.getPackageInfo(a.packageName, 0).versionName} · All-in-one build")
         about.add(hig.nav("Check for Updates", R.drawable.ic_download, Hig.Tile.GRAY) {
             web("https://github.com/sahidur2007/my-dynamic-island/actions")
         })
-        about.add(hig.nav("Privacy", R.drawable.ic_shield, Hig.Tile.BLUE) { web("https://github.com/ajitpal/dynamic-island-android/blob/main/PRIVACY.md") })
-        about.add(hig.nav("Source code", R.drawable.ic_code, Hig.Tile.BLACK) { web("https://github.com/sahidur2007/my-dynamic-island") })
+        about.add(hig.nav("Privacy", R.drawable.ic_shield, Hig.Tile.BLUE) {
+            web("https://github.com/sahidur2007/my-dynamic-island/blob/main/PRIVACY.md")
+        })
+        about.add(hig.nav("Source code", R.drawable.ic_code, Hig.Tile.BLACK) {
+            web("https://github.com/sahidur2007/my-dynamic-island")
+        })
     }
 
     private fun appsValue(): String {

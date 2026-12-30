@@ -115,6 +115,8 @@ class SettingsPages(private val a: AppCompatActivity, private val hig: Hig, priv
 
     // ---- What shows ----
     private fun shows() {
+        val ch = hig.section(column, "Charging")
+        sw(ch, "Charging information", Prefs.F_CHARGING, true, "Compact pill with %, temperature, and watts while charging")
         val s = hig.section(column, "Show in the island")
         sw(s, "Messages and quick reply", Prefs.F_MESSAGES, true)
         sw(s, "Now playing", Prefs.F_MEDIA, true, "Any music or video app")
@@ -127,7 +129,7 @@ class SettingsPages(private val a: AppCompatActivity, private val hig: Hig, priv
         sw(s, "Screen and voice recording", Prefs.F_RECORDING, true)
         sw(s, "Every other notification", Prefs.F_ALL, true)
         val sys = hig.section(column, "System")
-        sw(sys, "Charging, silent, Bluetooth, flashlight", Prefs.F_SYSTEM, true)
+        sw(sys, "Silent, Bluetooth, flashlight", Prefs.F_SYSTEM, true)
         sw(sys, "Internet lost and back, hotspot, NFC", Prefs.CONNECTIVITY, true)
         sw(sys, "Camera and microphone in-use dots", Prefs.F_PRIVACY_DOTS, true)
         sw(sys, "Unlock animation", Prefs.UNLOCK_ANIM, true)

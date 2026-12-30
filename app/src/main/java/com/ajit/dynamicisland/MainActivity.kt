@@ -15,23 +15,26 @@ import com.ajit.dynamicisland.core.Prefs
 import com.ajit.dynamicisland.screens.IslandTab
 import com.ajit.dynamicisland.screens.SettingsTab
 import com.ajit.dynamicisland.screens.Setup
+import com.ajit.dynamicisland.screens.ShowsTab
 import com.ajit.dynamicisland.screens.Tab
 import com.ajit.dynamicisland.ui.hig.Hig
 import com.ajit.dynamicisland.ui.hig.TabBar
 import kotlinx.coroutines.launch
 
-/** Two tabs (Apple HIG): Island · Settings. First run goes through OnboardingActivity. */
+/** Three tabs: Island · What shows · Settings. First run goes through OnboardingActivity. */
 class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_TAB = "tab"
         const val TAB_ISLAND = 0
-        const val TAB_SETTINGS = 1
+        const val TAB_SHOWS = 1
+        const val TAB_SETTINGS = 2
     }
 
     private lateinit var hig: Hig
     private lateinit var content: FrameLayout
     private lateinit var bar: TabBar
     private lateinit var island: IslandTab
+    private lateinit var shows: ShowsTab
     private lateinit var settings: SettingsTab
     private val tabs = mutableListOf<Tab>()
     private var current = TAB_ISLAND
@@ -44,13 +47,21 @@ class MainActivity : AppCompatActivity() {
             else startActivity(Intent(this, OnboardingActivity::class.java))
         }
         island = IslandTab(this, hig)
+        shows = ShowsTab(this, hig)
         settings = SettingsTab(this, hig)
-        tabs += listOf(island, settings)
+        tabs += listOf(island, shows, settings)
 
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(hig.bg) }
         content = FrameLayout(this)
         root.addView(content, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f))
-        bar = TabBar(hig, listOf("Island" to R.drawable.ic_tab_island, "Settings" to R.drawable.ic_tab_settings)) { show(it) }
+        bar = TabBar(
+            hig,
+            listOf(
+                "Island" to R.drawable.ic_tab_island,
+                "What shows" to R.drawable.ic_eye,
+                "Settings" to R.drawable.ic_tab_settings,
+            ),
+        ) { show(it) }
         root.addView(bar, hig.mp())
         setContentView(root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, i ->
@@ -80,7 +91,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun show(i: Int) {
-        current = i.coerceIn(0, 1)
+        current = i.coerceIn(0, 2)
         content.removeAllViews()
         content.addView(tabs[current].root)
         bar.select(current)

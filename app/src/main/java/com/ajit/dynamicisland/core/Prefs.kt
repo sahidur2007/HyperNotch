@@ -24,6 +24,7 @@ class Prefs(context: Context) {
     val fLive get() = b(F_LIVE, true)
     val fPayments get() = b(F_PAYMENTS, true)
     val fRecording get() = b(F_RECORDING, true)
+    val fCharging get() = b(F_CHARGING, true)
 
     // Behaviour
     val showIdle get() = b(SHOW_IDLE, true)
@@ -127,7 +128,8 @@ class Prefs(context: Context) {
         Kind.TIMER -> fTimers
         Kind.NAVIGATION -> fNav
         Kind.PROGRESS -> fProgress
-        Kind.SYSTEM, Kind.TOOL, Kind.CHARGING -> fSystem
+        Kind.SYSTEM, Kind.TOOL -> fSystem
+        Kind.CHARGING -> fCharging
         Kind.NOTE -> true
         Kind.GENERIC -> fAll
         Kind.LIVE -> fLive
@@ -141,6 +143,7 @@ class Prefs(context: Context) {
         const val F_NAV = "f_nav"
         const val F_PROGRESS = "f_progress"
         const val F_SYSTEM = "f_system"
+        const val F_CHARGING = "f_charging"
         const val F_PRIVACY_DOTS = "f_privacy_dots"
         const val F_ALL = "f_all"
         const val F_LIVE = "f_live"

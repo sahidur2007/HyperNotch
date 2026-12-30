@@ -83,7 +83,7 @@ class ChargingMonitor(private val ctx: Context, private val prefs: Prefs) {
 
     private val tick = object : Runnable {
         override fun run() {
-            if (!prefs.fSystem) {
+            if (!prefs.fCharging) {
                 IslandRepository.remove(CHARGING_ID)
                 stopTick()
                 return
@@ -127,7 +127,7 @@ class ChargingMonitor(private val ctx: Context, private val prefs: Prefs) {
     }
 
     private fun update(sticky: Intent?, peek: Boolean) {
-        if (!prefs.fSystem) {
+        if (!prefs.fCharging) {
             IslandRepository.remove(CHARGING_ID)
             isChargingActive = false
             return
