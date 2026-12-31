@@ -98,6 +98,12 @@ class IslandOverlay(
     private val stage = FrameLayout(ctx).apply {
         clipChildren = false; clipToPadding = false
     }
+    /** Optional heuristic mask that smoothly fades over the status bar while a popup is expanded. */
+    private val statusBarMask = View(ctx).apply {
+        alpha = 0f
+        isVisible = false
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+    }
     private val root = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
@@ -486,12 +492,14 @@ class IslandOverlay(
         privacyDot.background = circle(if (IslandRepository.cameraInUse.value) 0xFF30D158.toInt() else 0xFFFF9F0A.toInt())
 
         if (target == Mode.HIDDEN) {
+            updateStatusBarMask(false)
             root.visibility = View.INVISIBLE
             setTouchable(false)
             setWindow(1, 1)
             stopTicking()
             return
         }
+        updateStatusBarMask(prefs.hideStatusBarPopup && target == Mode.EXPANDED)
         root.visibility = View.VISIBLE
         setTouchable(true)
         pill.contentDescription = a?.let { "${it.title}. ${it.text ?: ""}" } ?: "HyperNotch"
@@ -754,6 +762,36 @@ class IslandOverlay(
 
     /** Colour, transparency and optional accent outline chosen in settings. */
     override val palette get() = Themes.byId(prefs.theme)
+
+    private fun updateStatusBarMask(show: Boolean) {
+        statusBarMask.animate().cancel()
+        if (!show) {
+            if (!statusBarMask.isVisible) return
+            val dur = if (reducedMotion()) 0L else (180 / prefs.animSpeed).roundToInt().toLong()
+            statusBarMask.animate().alpha(0f).setDuration(dur)
+                .withEndAction { statusBarMask.isVisible = false }
+                .start()
+            return
+        }
+        val sysNight = (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val baseRgb = when {
+            palette.id == "light" -> 0x00F2F2F7
+            sysNight -> palette.bg and 0x00FFFFFF
+            else -> 0x00FFFFFF
+        }
+        val solid = (0xF2 shl 24) or baseRgb
+        val mid = (0xD0 shl 24) or baseRgb
+        val clear = baseRgb
+        statusBarMask.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(solid, mid, clear),
+        )
+        (statusBarMask.layoutParams as? FrameLayout.LayoutParams)?.height = geo.compactH + dp(12)
+        statusBarMask.requestLayout()
+        statusBarMask.isVisible = true
+        val dur = if (reducedMotion()) 0L else (240 / prefs.animSpeed).roundToInt().toLong()
+        statusBarMask.animate().alpha(1f).setDuration(dur).start()
+    }
 
     private fun applyLook(a: IslandActivity?, idle: Boolean = false, ringOnly: Boolean = false) {
         if (ringOnly) {

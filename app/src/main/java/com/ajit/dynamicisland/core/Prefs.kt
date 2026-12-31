@@ -54,6 +54,7 @@ class Prefs(context: Context) {
     val hideLandscape get() = b(HIDE_LANDSCAPE, true)
     val hideFullscreen get() = b(HIDE_FULLSCREEN, false)
     val hideForegroundApp get() = b(HIDE_FG_APP, true)
+    val hideStatusBarPopup get() = b(HIDE_STATUS_BAR_POPUP, false)
 
     // Geometry (dp offsets / percent scale) and timing
     val offsetX get() = sp.getInt(OFFSET_X, 0)
@@ -165,6 +166,7 @@ class Prefs(context: Context) {
         const val HIDE_LANDSCAPE = "hide_landscape"
         const val HIDE_FULLSCREEN = "hide_fullscreen"
         const val HIDE_FG_APP = "hide_fg_app"
+        const val HIDE_STATUS_BAR_POPUP = "hide_status_bar_popup"
         const val OFFSET_X = "offset_x"
         const val OFFSET_Y = "offset_y"
         const val WIDTH_SCALE = "width_scale"
