@@ -109,7 +109,7 @@ class IslandOverlay(
     private val pill = FrameLayout(ctx).apply {
         background = pillBg
         clipToOutline = true
-        contentDescription = "Dynamic Island"
+        contentDescription = "HyperNotch"
     }
     private val compactRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
     private val compactLeft = FrameLayout(ctx)
@@ -494,7 +494,7 @@ class IslandOverlay(
         }
         root.visibility = View.VISIBLE
         setTouchable(true)
-        pill.contentDescription = a?.let { "${it.title}. ${it.text ?: ""}" } ?: "Dynamic Island"
+        pill.contentDescription = a?.let { "${it.title}. ${it.text ?: ""}" } ?: "HyperNotch"
 
         when (target) {
             Mode.IDLE -> if (prefs.idleStyle == com.ajit.dynamicisland.core.IdleInfo.Style.INFO && !prefs.calibrate) {
@@ -1170,7 +1170,7 @@ class IslandOverlay(
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         collapse()
         if (!nm.isNotificationPolicyAccessGranted) {
-            flash("Allow Do Not Disturb access", "Find Dynamic Island in the list and switch it on")
+            flash("Allow Do Not Disturb access", "Find HyperNotch in the list and switch it on")
             launchIntent(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
             return
         }

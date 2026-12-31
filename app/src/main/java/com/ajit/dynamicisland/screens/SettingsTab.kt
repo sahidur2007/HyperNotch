@@ -26,7 +26,7 @@ class SettingsTab(private val a: AppCompatActivity, private val hig: Hig) : Tab 
 
     override fun refresh() {
         dynamic.removeAllViews()
-        if (Setup.ready(a)) hig.section(dynamic, footer = "Add the Dynamic Island tile to Quick Settings to turn it on or off from anywhere.")
+        if (Setup.ready(a)) hig.section(dynamic, footer = "Add the HyperNotch tile to Quick Settings to turn it on or off from anywhere.")
             .add(onOffToggle(a, hig, prefs) { refresh() })
         val island = hig.section(dynamic, "Island")
         island.add(hig.nav("Look and fit", R.drawable.ic_palette, Hig.Tile.PURPLE, value = Themes.byId(prefs.theme).name) { open(PageActivity.LOOK) })
@@ -49,7 +49,7 @@ class SettingsTab(private val a: AppCompatActivity, private val hig: Hig) : Tab 
         help.add(hig.nav("Diagnostics", R.drawable.ic_info, Hig.Tile.GRAY) { open(PageActivity.DIAGNOSTICS) })
 
         val about = hig.section(dynamic, "About",
-            "Dynamic Island SR v${a.packageManager.getPackageInfo(a.packageName, 0).versionName} · All-in-one build")
+            "HyperNotch v${a.packageManager.getPackageInfo(a.packageName, 0).versionName} · All-in-one build")
         about.add(hig.nav("Check for Updates", R.drawable.ic_download, Hig.Tile.GRAY) {
             web("https://github.com/sahidur2007/my-dynamic-island/releases")
         })

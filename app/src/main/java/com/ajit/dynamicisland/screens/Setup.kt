@@ -51,7 +51,7 @@ object Setup {
     }
 
     fun openAccessibility(a: Activity) = disclose(a) {
-        Toast.makeText(a, "Find \"Dynamic Island\" under Downloaded apps and switch it on", Toast.LENGTH_LONG).show()
+        Toast.makeText(a, "Find \"HyperNotch\" under Downloaded apps and switch it on", Toast.LENGTH_LONG).show()
         tryStart(a, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     }
 
@@ -62,7 +62,7 @@ object Setup {
     class KeepAliveStep(val title: String, val subtitle: String, val run: (Activity) -> Unit)
 
     fun keepAliveSteps(brand: Brand): List<KeepAliveStep> = if (brand == Brand.XIAOMI) listOf(
-        KeepAliveStep("Autostart", "Allow Dynamic Island to start by itself") { a ->
+        KeepAliveStep("Autostart", "Allow HyperNotch to start by itself") { a ->
             tryStart(a, Intent().setComponent(ComponentName("com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity")), appDetails(a))
         },
         KeepAliveStep("Battery saver", "Set to No restrictions") { a ->
@@ -87,7 +87,7 @@ object Setup {
         val prefs = Prefs(a)
         if (prefs.sp.getBoolean("disclosure_ok", false)) { then(); return }
         com.google.android.material.dialog.MaterialAlertDialogBuilder(a)
-            .setTitle("How Dynamic Island uses this access")
+            .setTitle("How HyperNotch uses this access")
             .setMessage(
                 "• Notification access: reads notifications and media sessions on this phone only, to show them in the island and let you reply or control playback.\n\n" +
                     "• Accessibility service: used only to draw the island above the status bar and lock screen, and to know which app is open so it can hide that app's own activity. It does not read text on your screen.\n\n" +

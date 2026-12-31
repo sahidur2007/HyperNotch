@@ -1,7 +1,9 @@
 # Changelog
 
 ## 1.0 Begining (30 Dec 2026): First All-in-One Release
-- First official GitHub Release of **Dynamic Island SR** (`com.sr.dynamicisland`) as a clean, standalone, offline APK with zero external add-on modules.
+- **Rebranded to HyperNotch** (keeps package ID `com.sr.dynamicisland` so existing installs update cleanly without losing settings or Inbox), with a new camera energy-ring header banner.
+- **Test-First Draft Releases:** Every push to `main` now creates/updates a **Draft** GitHub Release with a signed APK so you can test on your phone before clicking **Publish** (never overwriting live public releases).
+- First official GitHub Release of **HyperNotch** (`com.sr.dynamicisland`) as a clean, standalone, offline APK with zero external add-on modules.
 - Built-in compact **Charging Information** pill (`⚡ %`, `°C`, `W`) flanking the camera cutout with dynamic thermal colors, expanded stats card, and independent toggle under the **What shows** tab.
 - 3-tab navigation: `Island` · `What shows` · `Settings`.
 - Automated signed GitHub Release publishing directly from CI instead of workflow artifacts.

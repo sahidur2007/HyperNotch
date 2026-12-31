@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="docs/assets/header.jpg" alt="Dynamic Island SR — All-in-One, Offline, Privacy-First" width="100%" />
+  <img src="docs/assets/header.jpg" alt="HyperNotch — All-in-One, Offline, Privacy-First" width="100%" />
 </p>
 
-<h1 align="center">Dynamic Island SR</h1>
+<h1 align="center">HyperNotch</h1>
 
 <p align="center">
-  <strong>A clean, all-in-one Dynamic Island for Android with a built-in real-time Charging Information pill — 100% offline, zero ads, and zero add-on modules.</strong>
+  <strong>A clean, all-in-one Dynamic Island experience for Android with a camera-only charging energy ring, lens glow ray, Face ID unlock animation, encrypted inbox, and 28 tools — 100% offline, zero ads, and zero add-on modules.</strong>
 </p>
 
 <p align="center">
@@ -37,7 +37,8 @@ Grab the latest signed APK directly from **[GitHub Releases](https://github.com/
 - **Package ID:** `com.sr.dynamicisland` (Android 12+ / API 31+)
 - **Current Version:** `1.0 Begining`
 - **All-in-One APK:** Everything is built right in — no separate module APKs required.
-- **Persistent Signing:** Every release is signed with the same key and auto-increments `versionCode`, so updates install cleanly over older builds without losing your settings or Inbox.
+- **Persistent Signing:** Every release is signed with the same key and auto-increments `versionCode`, so updates install cleanly over older builds (including previous *Dynamic Island SR* builds) without losing your settings or Inbox.
+- **Test-First Draft Releases:** Every push to `main` creates/updates a **Draft** release with a signed test APK — live public releases are never overwritten until tested and published manually from GitHub Releases (or via `workflow_dispatch`).
 
 ---
 
@@ -189,7 +190,7 @@ Long-press the empty island to launch your personal quick-action dock (3–8 too
 
 ## Privacy & Permissions
 
-Dynamic Island SR is designed to stay completely private and offline:
+HyperNotch is designed to stay completely private and offline:
 - **No `INTERNET` permission** — the app physically cannot connect to the internet.
 - **No ads, analytics, crash trackers, or telemetry.**
 - **Cloud backups disabled** (`android:allowBackup="false"`).

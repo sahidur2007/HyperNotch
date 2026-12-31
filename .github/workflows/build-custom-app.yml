@@ -1,10 +1,28 @@
-name: Release Dynamic Island SR
+name: Build HyperNotch APK
 
+# Option 1: Test-first Draft Release workflow.
+# - Pushes to main build a signed APK and save it to a DRAFT release (never overwriting live public releases!).
+# - Test the draft APK on your phone, then publish it from GitHub Releases whenever you're ready.
+# - Or run manually via workflow_dispatch with a custom tag/version and optional direct publish.
 on:
   push:
     branches: ["main"]
   pull_request:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag (leave empty for draft tag 'next-draft')"
+        required: false
+        default: ""
+      version_name:
+        description: "Version name shown inside the app (e.g. '1.0 Begining' or '1.1')"
+        required: false
+        default: "1.0 Begining"
+      publish:
+        description: "Publish immediately instead of saving as Draft"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -47,16 +65,30 @@ jobs:
 
       - name: Build signed Release APK
         id: build_apk
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+          INPUT_VER: ${{ inputs.version_name }}
+          INPUT_PUB: ${{ inputs.publish }}
         run: |
           VERSION_CODE=$((27 + GITHUB_RUN_NUMBER))
-          VERSION_NAME="1.0 Begining"
-          TAG="v1.0"
-          APK_NAME="DynamicIslandSR-v1.0-Begining.apk"
+          VERSION_NAME="${INPUT_VER:-1.0 Begining}"
+          if [ -n "$INPUT_TAG" ]; then
+            TAG="$INPUT_TAG"
+          else
+            TAG="next-draft"
+          fi
+          SAFE_VER=$(echo "$VERSION_NAME" | tr ' ' '-')
+          APK_NAME="HyperNotch-${SAFE_VER}-build${GITHUB_RUN_NUMBER}.apk"
+          IS_DRAFT="true"
+          if [ "$INPUT_PUB" = "true" ]; then
+            IS_DRAFT="false"
+          fi
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
           echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
-          echo "Building version $VERSION_NAME ($VERSION_CODE)"
+          echo "is_draft=$IS_DRAFT" >> "$GITHUB_OUTPUT"
+          echo "Building HyperNotch $VERSION_NAME ($VERSION_CODE) -> tag=$TAG draft=$IS_DRAFT"
           ./gradlew :app:assembleRelease \
             -PversionCode="$VERSION_CODE" \
             -PversionName="$VERSION_NAME" \
@@ -67,7 +99,7 @@ jobs:
           SHA256=$(sha256sum "dist/$APK_NAME" | awk '{print $1}')
           echo "sha256=$SHA256" >> "$GITHUB_OUTPUT"
 
-      - name: Publish GitHub Release
+      - name: Create or update Draft GitHub Release
         if: github.event_name != 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -75,12 +107,21 @@ jobs:
           VERSION_NAME: ${{ steps.build_apk.outputs.version_name }}
           VERSION_CODE: ${{ steps.build_apk.outputs.version_code }}
           APK_NAME: ${{ steps.build_apk.outputs.apk_name }}
+          IS_DRAFT: ${{ steps.build_apk.outputs.is_draft }}
           SHA256: ${{ steps.build_apk.outputs.sha256 }}
         run: |
-          cat <<EOF > dist/NOTES.md
-          # Dynamic Island SR — ${VERSION_NAME}
+          if [ "$IS_DRAFT" = "true" ]; then
+            TITLE="HyperNotch ${VERSION_NAME} (Draft #${GITHUB_RUN_NUMBER})"
+            STATUS_LINE="> **Draft test build** — download and test on your phone first. When ready, click **Publish release** on GitHub (and set the tag name, e.g. \`v1.1\`)."
+          else
+            TITLE="HyperNotch ${VERSION_NAME}"
+            STATUS_LINE="Official signed release of **HyperNotch** (\`com.sr.dynamicisland\`)."
+          fi
 
-          First all-in-one release of **Dynamic Island SR** (\`com.sr.dynamicisland\`) — clean single APK, 100% offline, zero ads, and zero external add-on modules.
+          cat <<EOF > dist/NOTES.md
+          # ${TITLE}
+
+          ${STATUS_LINE}
 
           ## Highlights
           - **Camera-Only Charging Energy Ring** — sleek circling green energy ring right around the camera hole (live battery-% arc + orbiting energy comet, dynamic thermal/full colors). Zero wide bar! Tap the ring for watts, temperature (°C), voltage, current, plug type, and ETA.
@@ -91,27 +132,40 @@ jobs:
           - **Stacked Cards When Expanded** — compact mini-cards below the open card for instant one-tap switching between live activities.
           - **Anti-Spam Burst Protection** — rapid back-to-back messages from the same app stay compact after the first popup (calls always bypass).
           - **Personal Hotspot (Realme / ColorOS style)** — opens big when turned on, then shrinks around the camera as an animated green router antenna with live device count.
-          - **Live Activities & Notifications** — Messages with quick reply, Now Playing media controls, Calls, Timers & Stopwatches, Navigation, Progress bars, Live Scores / Live Updates, Payment confirmations (UPI & tap-to-pay), and Screen/Voice Recording (\`REC\`).
-          - **Idle Info Pill, Encrypted On-Device Inbox, 28 Built-in Tools & 7 Themes** — 100% offline with zero \`INTERNET\` permission.
+          - **100% Offline & Private** — zero \`INTERNET\` permission, encrypted on-device Inbox (AES-256-GCM + Android Keystore), 28 built-in tools + any app, 7 themes.
 
           ## Package Details
+          - **App Name:** HyperNotch
           - **Version Name:** \`${VERSION_NAME}\`
           - **Version Code:** \`${VERSION_CODE}\`
           - **Package ID:** \`com.sr.dynamicisland\`
           - **Android:** 12+ (API 31+)
           - **File:** \`${APK_NAME}\`
           - **SHA-256:** \`${SHA256}\`
+          - **Commit:** \`${GITHUB_SHA}\`
           EOF
 
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          # Remove any previous draft sharing this exact tag so we keep one clean Draft ready to test
+          EXISTING_ID=$(gh api "repos/${GITHUB_REPOSITORY}/releases" --jq ".[] | select(.draft == true and .tag_name == \"${TAG}\") | .id" | head -n 1)
+          if [ "$IS_DRAFT" = "true" ] && [ -n "$EXISTING_ID" ]; then
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/${EXISTING_ID}"
+          fi
+
+          if [ "$IS_DRAFT" = "true" ]; then
+            gh release create "$TAG" "dist/$APK_NAME" \
+              --title "$TITLE" \
+              --notes-file dist/NOTES.md \
+              --target "$GITHUB_SHA" \
+              --draft
+          elif gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "dist/$APK_NAME" --clobber
             gh release edit "$TAG" \
-              --title "Dynamic Island SR ${VERSION_NAME}" \
+              --title "$TITLE" \
               --notes-file dist/NOTES.md \
               --latest
           else
             gh release create "$TAG" "dist/$APK_NAME" \
-              --title "Dynamic Island SR ${VERSION_NAME}" \
+              --title "$TITLE" \
               --notes-file dist/NOTES.md \
               --target "$GITHUB_SHA" \
               --latest

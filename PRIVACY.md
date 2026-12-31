@@ -2,7 +2,7 @@
 
 _Last updated: 30 December 2026_
 
-**Dynamic Island SR** (`com.sr.dynamicisland`) is an open-source, all-in-one Dynamic Island app for Android with **zero external add-on modules**.
+**HyperNotch** (`com.sr.dynamicisland`) is an open-source, all-in-one Dynamic Island app for Android with **zero external add-on modules**.
 
 **The app collects no data.** It does not request the `INTERNET` permission, so it cannot send anything off your device. There are no ads, analytics, crash reporters, telemetry, or user accounts. Cloud backups are disabled (`android:allowBackup="false"`).
 
