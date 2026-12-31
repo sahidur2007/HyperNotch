@@ -100,12 +100,30 @@ class IslandOverlay(
     private val stage = FrameLayout(ctx).apply {
         clipChildren = false; clipToPadding = false
     }
-    /** Optional heuristic mask that smoothly fades over the status bar while a popup is expanded. */
+    /** Optional mask that smoothly fades over the status bar while a popup is expanded (dedicated y=0 window behind the island). */
     private val statusBarMask = View(ctx).apply {
         alpha = 0f
         isVisible = false
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
     }
+    private val maskParams = WindowManager.LayoutParams(
+        WindowManager.LayoutParams.MATCH_PARENT,
+        1,
+        WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+            WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+            WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+        PixelFormat.TRANSLUCENT,
+    ).apply {
+        gravity = Gravity.TOP or Gravity.START
+        x = 0
+        y = 0
+        layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+        title = "HyperNotchMask"
+    }
+    private var maskAttached = false
     private val root = LinearLayout(ctx).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
@@ -312,6 +330,11 @@ class IslandOverlay(
         curW = geo.idleW; curH = geo.idleH; curR = geo.idleH / 2f
         applyPill(curW, curH, curR)
         try {
+            maskParams.height = statusBarHeight() + dp(12)
+            wm.addView(statusBarMask, maskParams)
+            maskAttached = true
+        } catch (_: Exception) {}
+        try {
             wm.addView(stage, params)
             attached = true
             IslandDebug.overlayAttached = "yes"
@@ -352,7 +375,8 @@ class IslandOverlay(
         animator?.cancel()
         if (touchAttached) try { wm.removeView(touchView) } catch (_: Exception) {}
         if (attached) try { wm.removeView(stage) } catch (_: Exception) {}
-        attached = false; touchAttached = false
+        if (maskAttached) try { wm.removeView(statusBarMask) } catch (_: Exception) {}
+        attached = false; touchAttached = false; maskAttached = false
         drawApplied = ""; touchApplied = ""
     }
 
@@ -793,8 +817,12 @@ class IslandOverlay(
             else -> 0xFFFFFFFF.toInt()
         }
         applyMaskColor(sampledBarColor ?: fallback)
-        (statusBarMask.layoutParams as? FrameLayout.LayoutParams)?.height = geo.compactH + dp(12)
-        statusBarMask.requestLayout()
+        if (!maskAttached) return
+        val newH = statusBarHeight() + dp(12)
+        if (maskParams.height != newH) {
+            maskParams.height = newH
+            try { wm.updateViewLayout(statusBarMask, maskParams) } catch (_: Exception) {}
+        }
         statusBarMask.isVisible = true
         val dur = if (reducedMotion()) 0L else (240 / prefs.animSpeed).roundToInt().toLong()
         statusBarMask.animate().alpha(1f).setDuration(dur).start()
