@@ -124,6 +124,8 @@ jobs:
           ${STATUS_LINE}
 
           ## Highlights
+          - **New Unlock-Bar Adaptive Icon & Splash Screen** — obsidian pill bar icon with Face ID glyph, camera hole, and emerald checkmark (plus monochrome Android 13+ layer) and animated cold-start splash screen (*"By Sahidur rahaman made with Love 💕"*).
+          - **One-Tap Dismiss / Hide Button** — sleek circular \`✕\` button in the top-right of every expanded card (excluding calls) and stacked mini-card, plus an inline **Hide** button on notifications.
           - **Camera-Only Charging Energy Ring** — sleek circling green energy ring right around the camera hole (live battery-% arc + orbiting energy comet, dynamic thermal/full colors). Zero wide bar! Tap the ring for watts, temperature (°C), voltage, current, plug type, and ETA.
           - **Apple Face ID Unlock Animation** — rounded corner brackets & smiling face glyph morphing into an emerald-green circle with an animated checkmark.
           - **Camera Lens Glow Ray** — one-shot glowing light ray sweeps around the front camera lens whenever an app opens the camera.

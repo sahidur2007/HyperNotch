@@ -1077,6 +1077,16 @@ class IslandOverlay(
         if (a != null && (a.actions.isNotEmpty() || a.text != null)) expand(id) else collapse()
     }
 
+    /** Dismiss/hide button on expanded cards and stacked mini-cards. */
+    override fun dismiss(a: IslandActivity) {
+        haptic()
+        dismissed[a.id] = a.contentHash
+        if (a.kind == Kind.MESSAGE || a.kind == Kind.GENERIC || a.kind == Kind.SYSTEM) {
+            IslandRepository.remove(a.id)
+        }
+        if (expandedId == a.id) collapse() else refresh(force = true)
+    }
+
     override fun media(a: IslandActivity, cmd: ContentBinder.MediaCmd) {
         haptic()
         val c = a.media ?: return

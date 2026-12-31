@@ -4,6 +4,7 @@
 - **Rebranded to HyperNotch** (keeps package ID `com.sr.dynamicisland` so existing installs update cleanly without losing settings or Inbox), with a new camera energy-ring header banner and renamed repository (`sahidur2007/HyperNotch`).
 - **New Unlock-Bar Adaptive Icon:** Obsidian pill bar with emerald rim, crisp Face ID glyph (left), camera cutout (center), and verified emerald checkmark (right), plus a dedicated monochrome layer for Android 13+ themed icons.
 - **Animated Splash Opening Screen:** Plays the live Face ID unlock pill animation with the **HyperNotch** title and *"By Sahidur rahaman made with Love 💕"* credit on cold start (tap to skip).
+- **Dismiss / Hide Button on Notifications:** Added a circular `✕` dismiss/hide button on expanded cards (excluding calls) and stacked mini-cards, plus an inline **Hide** action button on notifications when space allows.
 - **Test-First Draft Releases:** Every push to `main` now creates/updates a **Draft** GitHub Release with a signed APK so you can test on your phone before clicking **Publish** (never overwriting live public releases).
 - First official GitHub Release of **HyperNotch** (`com.sr.dynamicisland`) as a clean, standalone, offline APK with zero external add-on modules.
 - Built-in compact **Charging Information** pill (`⚡ %`, `°C`, `W`) flanking the camera cutout with dynamic thermal colors, expanded stats card, and independent toggle under the **What shows** tab.

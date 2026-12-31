@@ -59,7 +59,7 @@ Grab the latest signed APK directly from **[GitHub Releases](https://github.com/
 
 ### Live Activities & Notifications
 Every category can be switched on or off independently under **What shows**:
-- **Messages & Quick Reply** — Supports `MessagingStyle` conversations, group chats, contact avatars, and inline direct replies without leaving your current app. **Anti-spam burst protection:** when one app sends multiple messages in a row, only the first pops open automatically — rapid follow-ups stay compact inside the pill.
+- **Messages & Quick Reply** — Supports `MessagingStyle` conversations, group chats, contact avatars, inline direct replies, and a one-tap **Dismiss / Hide (`✕`)** button on every notification card and stacked mini-card. **Anti-spam burst protection:** when one app sends multiple messages in a row, only the first pops open automatically — rapid follow-ups stay compact inside the pill.
 - **Now Playing Media** — Monitors any active `MediaSession` (Spotify, YouTube Music, JioSaavn, podcasts, video apps) with album art, adaptive vivid accent color, and playback controls. Paused media lingers for 60 seconds.
 - **Incoming & Ongoing Calls** — Works with Phone, WhatsApp, Telegram, and other calling apps. Includes caller avatar, live duration timer, and **Answer / Decline / End** buttons. Always bypasses anti-spam.
 - **Timers & Stopwatches** — Shows live countdowns and stopwatches from your clock app or the built-in island timers (with vibration alert, **+1 min**, **Repeat**, and **Dismiss**).

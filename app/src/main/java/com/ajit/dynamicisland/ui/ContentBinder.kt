@@ -48,6 +48,8 @@ class ContentBinder(private val ctx: Context, private val host: Host) {
         fun toolLongPress(id: String) {}
         /** A row in the "all activities" list was tapped. */
         fun stackPick(id: String) {}
+        /** Dismiss or hide a notification/activity from the island. */
+        fun dismiss(a: IslandActivity) {}
     }
 
     enum class MediaCmd { PREV, TOGGLE, NEXT }
@@ -207,6 +209,19 @@ class ContentBinder(private val ctx: Context, private val host: Host) {
                 ImageView(ctx).apply { setImageDrawable(a.icon.copy()) }, LinearLayout.LayoutParams(dp(20), dp(20))
             )
         }
+        // Sleek circular Dismiss / Hide button (calls already have Decline / End).
+        if (a.kind != Kind.CALL) {
+            val closeBtn = ImageView(ctx).apply {
+                setImageResource(R.drawable.ic_close)
+                setColorFilter(pal.fg2)
+                background = circle(pal.surface)
+                foreground = ContextCompat.getDrawable(ctx, R.drawable.ripple_round)
+                setPadding(dp(7), dp(7), dp(7), dp(7))
+                contentDescription = "Dismiss notification"
+                setOnClickListener { host.dismiss(a) }
+            }
+            header.addView(closeBtn, LinearLayout.LayoutParams(dp(32), dp(32)).apply { marginStart = dp(8) })
+        }
         col.addView(header)
 
         // Media controls
@@ -230,11 +245,22 @@ class ContentBinder(private val ctx: Context, private val host: Host) {
         } else {
             val canOpen = a.contentIntent != null || a.packageName != ctx.packageName
             val base = if (hidden) emptyList() else a.actions
+            val isNotif = a.kind == Kind.MESSAGE || a.kind == Kind.GENERIC
+            val hasDismiss = base.any {
+                val t = it.title.lowercase()
+                "dismiss" in t || "hide" in t || "clear" in t
+            }
+            val list = base.take(if (canOpen && a.onTap == null) 2 else 3).toMutableList()
+            if (isNotif && !hasDismiss && list.size < 2) {
+                list += IslandAction("Hide", onClick = { host.dismiss(a) })
+            }
             // Always offer an explicit "Open" so tapping the island can be used just to preview.
-            val acts = if (canOpen && a.onTap == null) base.take(2) + IslandAction("Open", onClick = { host.open(a) }) else base.take(3)
-            if (acts.isNotEmpty() && a.kind != Kind.MEDIA) {
+            if (canOpen && a.onTap == null) {
+                list += IslandAction("Open", onClick = { host.open(a) })
+            }
+            if (list.isNotEmpty() && a.kind != Kind.MEDIA) {
                 val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-                acts.forEach { act ->
+                list.forEach { act ->
                     row.addView(actionButton(act, a), LinearLayout.LayoutParams(0, dp(40), 1f).apply { marginStart = dp(4); marginEnd = dp(4) })
                 }
                 col.addView(row, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) })
@@ -254,7 +280,7 @@ class ContentBinder(private val ctx: Context, private val host: Host) {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                     background = rounded(pal.surface, dp(14).toFloat())
-                    setPadding(dp(10), dp(8), dp(12), dp(8))
+                    setPadding(dp(10), dp(8), dp(8), dp(8))
                     setOnClickListener { host.stackPick(o.id) }
                 }
                 mini.addView(bubbleIcon(o, dp(24)), LinearLayout.LayoutParams(dp(24), dp(24)))
@@ -263,7 +289,18 @@ class ContentBinder(private val ctx: Context, private val host: Host) {
                 val sub = if (oHidden) "Unlock to view" else (o.text ?: o.compactText ?: "")
                 if (sub.isNotBlank()) mt.addView(label(sub, pal.fg2, 11.5f))
                 mini.addView(mt, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10); marginEnd = dp(6) })
-                mini.addView(View(ctx).apply { background = circle(o.accent) }, LinearLayout.LayoutParams(dp(6), dp(6)))
+                if (o.kind != Kind.CALL) {
+                    mini.addView(ImageView(ctx).apply {
+                        setImageResource(R.drawable.ic_close)
+                        setColorFilter(pal.fg3)
+                        foreground = ContextCompat.getDrawable(ctx, R.drawable.ripple_round)
+                        setPadding(dp(6), dp(6), dp(6), dp(6))
+                        contentDescription = "Hide ${o.title}"
+                        setOnClickListener { host.dismiss(o) }
+                    }, LinearLayout.LayoutParams(dp(28), dp(28)))
+                } else {
+                    mini.addView(View(ctx).apply { background = circle(o.accent) }, LinearLayout.LayoutParams(dp(6), dp(6)).apply { marginEnd = dp(6) })
+                }
                 col.addView(mini, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(5) })
             }
             if (others.size > shown.size) {
