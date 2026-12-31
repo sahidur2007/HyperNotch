@@ -14,4 +14,4 @@ _Last updated: 30 December 2026_
 - **Preferences & pinned notes**: stored locally in private app storage and never leave your device. Uninstalling the app removes them.
 
 ## Contact
-Questions or issues? [Open an issue on GitHub](https://github.com/sahidur2007/my-dynamic-island/issues).
+Questions or issues? [Open an issue on GitHub](https://github.com/sahidur2007/HyperNotch/issues).

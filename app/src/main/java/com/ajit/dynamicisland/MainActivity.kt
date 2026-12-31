@@ -21,13 +21,25 @@ import com.ajit.dynamicisland.ui.hig.Hig
 import com.ajit.dynamicisland.ui.hig.TabBar
 import kotlinx.coroutines.launch
 
-/** Three tabs: Island · What shows · Settings. First run goes through OnboardingActivity. */
+import android.view.Gravity
+import android.view.View
+import android.view.animation.DecelerateInterpolator
+import android.widget.ImageView
+import android.widget.TextView
+import androidx.core.view.WindowInsetsControllerCompat
+import com.ajit.dynamicisland.ui.FaceUnlockView
+import com.ajit.dynamicisland.ui.circle
+import com.ajit.dynamicisland.ui.dp
+import com.ajit.dynamicisland.ui.rounded
+
+/** Three tabs: Island · What shows · Settings. First run goes through OnboardingActivity after splash. */
 class MainActivity : AppCompatActivity() {
     companion object {
         const val EXTRA_TAB = "tab"
         const val TAB_ISLAND = 0
         const val TAB_SHOWS = 1
         const val TAB_SETTINGS = 2
+        private var splashShown = false
     }
 
     private lateinit var hig: Hig
@@ -42,9 +54,9 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         hig = Hig(this)
-        if (!OnboardingActivity.done(this)) {
-            if (Setup.ready(this)) Prefs(this).set(OnboardingActivity.PREF_DONE, true)
-            else startActivity(Intent(this, OnboardingActivity::class.java))
+        val needsOnboarding = !OnboardingActivity.done(this) && !Setup.ready(this)
+        if (!OnboardingActivity.done(this) && Setup.ready(this)) {
+            Prefs(this).set(OnboardingActivity.PREF_DONE, true)
         }
         island = IslandTab(this, hig)
         shows = ShowsTab(this, hig)
@@ -63,7 +75,11 @@ class MainActivity : AppCompatActivity() {
             ),
         ) { show(it) }
         root.addView(bar, hig.mp())
-        setContentView(root)
+
+        val outer = FrameLayout(this)
+        outer.addView(root, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        setContentView(outer)
+
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, i ->
             val b = i.getInsets(WindowInsetsCompat.Type.systemBars())
             content.setPadding(0, b.top, 0, 0); bar.setPadding(0, 0, 0, b.bottom); i
@@ -72,6 +88,133 @@ class MainActivity : AppCompatActivity() {
         show(current)
 
         lifecycleScope.launch { IslandRepository.activities.collect { if (current == TAB_ISLAND) island.refreshPreview() } }
+
+        if (!splashShown && savedInstanceState == null) {
+            splashShown = true
+            showSplash(outer) {
+                if (needsOnboarding && !isFinishing) {
+                    startActivity(Intent(this, OnboardingActivity::class.java))
+                }
+            }
+        } else if (needsOnboarding) {
+            startActivity(Intent(this, OnboardingActivity::class.java))
+        }
+    }
+
+    private fun showSplash(parent: FrameLayout, onDone: () -> Unit) {
+        val insetsCtrl = WindowInsetsControllerCompat(window, parent)
+        val wasLightStatus = insetsCtrl.isAppearanceLightStatusBars
+        val wasLightNav = insetsCtrl.isAppearanceLightNavigationBars
+        insetsCtrl.isAppearanceLightStatusBars = false
+        insetsCtrl.isAppearanceLightNavigationBars = false
+
+        val splash = FrameLayout(this).apply {
+            setBackgroundColor(0xFF05060A.toInt())
+            isClickable = true
+            isFocusable = true
+        }
+
+        val centerCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            alpha = 0f
+            scaleX = 0.90f
+            scaleY = 0.90f
+        }
+
+        // HyperNotch unlock animation bar icon preview
+        val pill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(0xFF040507.toInt(), dp(36).toFloat()).apply {
+                setStroke(dp(2), 0xFF34C759.toInt())
+            }
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            elevation = dp(12).toFloat()
+        }
+        val face = FaceUnlockView(this).apply { color = 0xFF34C759.toInt() }
+        pill.addView(face, LinearLayout.LayoutParams(dp(42), dp(42)))
+
+        // Center punch-hole camera dot with subtle green lens glint
+        val cam = FrameLayout(this).apply {
+            background = circle(0xFF15181C.toInt()).apply { setStroke(dp(1), 0xFF2C333A.toInt()) }
+        }
+        cam.addView(
+            View(this).apply { background = circle(0xFF2E5942.toInt()) },
+            FrameLayout.LayoutParams(dp(6), dp(6), Gravity.TOP or Gravity.START).apply { leftMargin = dp(5); topMargin = dp(5) },
+        )
+        pill.addView(cam, LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginStart = dp(16); marginEnd = dp(16) })
+
+        val unlockedCheck = ImageView(this).apply {
+            setImageResource(R.drawable.ic_check)
+            setColorFilter(0xFF34C759.toInt())
+            background = circle(0x2234C759).apply { setStroke(dp(2), 0xFF34C759.toInt()) }
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        }
+        pill.addView(unlockedCheck, LinearLayout.LayoutParams(dp(38), dp(38)))
+
+        centerCol.addView(pill, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+
+        val title = TextView(this).apply {
+            text = "HyperNotch"
+            setTextColor(0xFFFFFFFF.toInt())
+            textSize = 28f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            letterSpacing = 0.03f
+            gravity = Gravity.CENTER
+            setPadding(0, dp(22), 0, 0)
+        }
+        centerCol.addView(title)
+
+        val credit = TextView(this).apply {
+            text = "By Sahidur rahaman made with Love 💕"
+            setTextColor(0xFFAEAEB2.toInt())
+            textSize = 14f
+            gravity = Gravity.CENTER
+            alpha = 0f
+            setPadding(dp(24), dp(10), dp(24), 0)
+        }
+        centerCol.addView(credit)
+
+        splash.addView(
+            centerCol,
+            FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER),
+        )
+        parent.addView(splash, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+
+        var dismissed = false
+        fun finishSplash() {
+            if (dismissed) return
+            dismissed = true
+            insetsCtrl.isAppearanceLightStatusBars = wasLightStatus
+            insetsCtrl.isAppearanceLightNavigationBars = wasLightNav
+            splash.animate()
+                .alpha(0f)
+                .setDuration(360L)
+                .withEndAction {
+                    parent.removeView(splash)
+                    onDone()
+                }
+                .start()
+        }
+
+        centerCol.animate()
+            .alpha(1f).scaleX(1f).scaleY(1f)
+            .setDuration(420L)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+        credit.animate()
+            .alpha(1f)
+            .setStartDelay(260L)
+            .setDuration(450L)
+            .start()
+
+        val dismissRunnable = Runnable { finishSplash() }
+        splash.setOnClickListener {
+            splash.removeCallbacks(dismissRunnable)
+            finishSplash()
+        }
+        splash.postDelayed(dismissRunnable, 1950L)
     }
 
     override fun onNewIntent(intent: Intent) {

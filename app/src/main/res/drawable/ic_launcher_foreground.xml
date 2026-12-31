@@ -1,10 +1,85 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- pill -->
-    <path android:fillColor="#FF000000" android:pathData="M38,44h32a10,10 0 0,1 0,20h-32a10,10 0 0,1 0,-20z"/>
-    <!-- album art dot -->
-    <path android:fillColor="#FFFF375F" android:pathData="M37,54a5,5 0 1,0 10,0a5,5 0 1,0 -10,0z"/>
-    <!-- camera -->
-    <path android:fillColor="#FF1C1C1E" android:pathData="M50.5,54a3.5,3.5 0 1,0 7,0a3.5,3.5 0 1,0 -7,0z"/>
-    <!-- equalizer bars -->
-    <path android:fillColor="#FFFF375F" android:pathData="M63,51h2v6h-2zM66.5,49h2v10h-2zM70,52h2v4h-2z"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Glossy obsidian unlock pill bar with crisp emerald rim (within 66dp safe zone) -->
+    <path
+        android:fillColor="#FF040507"
+        android:strokeColor="#FF34C759"
+        android:strokeWidth="1.6"
+        android:pathData="M36,41h36a13,13 0 0,1 0,26h-36a13,13 0 0,1 0,-26z"/>
+
+    <!-- Center punch-hole camera lens -->
+    <path
+        android:fillColor="#FF15181C"
+        android:strokeColor="#FF2C333A"
+        android:strokeWidth="0.9"
+        android:pathData="M54,49.2a4.8,4.8 0 1,0 0,9.6a4.8,4.8 0 1,0 0,-9.6z"/>
+    <path
+        android:fillColor="#FF2E5942"
+        android:pathData="M52.6,52.2a1.4,1.4 0 1,0 0,2.8a1.4,1.4 0 1,0 0,-2.8z"/>
+
+    <!-- Left: Crisp white Face ID rounded corner brackets + smiling face -->
+    <!-- Top-left bracket -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M31.5,51.2v-2.1a2.1,2.1 0 0,1 2.1,-2.1h2.1"/>
+    <!-- Top-right bracket -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M41.3,47h2.1a2.1,2.1 0 0,1 2.1,2.1v2.1"/>
+    <!-- Bottom-left bracket -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M31.5,56.8v2.1a2.1,2.1 0 0,0 2.1,2.1h2.1"/>
+    <!-- Bottom-right bracket -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M41.3,61h2.1a2.1,2.1 0 0,0 2.1,-2.1v-2.1"/>
+    <!-- Eyes -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.3"
+        android:strokeLineCap="round"
+        android:pathData="M35.4,51.2v2.4M41.6,51.2v2.4"/>
+    <!-- Curved L-nose -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.25"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M38.5,51.1v3.7a1.1,1.1 0 0,1 -1.1,1.1h-0.4"/>
+    <!-- Smile arc -->
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.25"
+        android:strokeLineCap="round"
+        android:pathData="M35.3,57.0a3.6,3.1 0 0,0 6.4,0"/>
+
+    <!-- Right: Emerald verified ring + crisp checkmark -->
+    <path
+        android:fillColor="#2234C759"
+        android:strokeColor="#FF34C759"
+        android:strokeWidth="1.5"
+        android:pathData="M69.5,47.5a6.5,6.5 0 1,0 0,13a6.5,6.5 0 1,0 0,-13z"/>
+    <path
+        android:strokeColor="#FF34C759"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M66.2,54.2l2.3,2.3l4.5,-4.8"/>
 </vector>

@@ -51,13 +51,13 @@ class SettingsTab(private val a: AppCompatActivity, private val hig: Hig) : Tab 
         val about = hig.section(dynamic, "About",
             "HyperNotch v${a.packageManager.getPackageInfo(a.packageName, 0).versionName} · All-in-one build")
         about.add(hig.nav("Check for Updates", R.drawable.ic_download, Hig.Tile.GRAY) {
-            web("https://github.com/sahidur2007/my-dynamic-island/releases")
+            web("https://github.com/sahidur2007/HyperNotch/releases")
         })
         about.add(hig.nav("Privacy", R.drawable.ic_shield, Hig.Tile.BLUE) {
-            web("https://github.com/sahidur2007/my-dynamic-island/blob/main/PRIVACY.md")
+            web("https://github.com/sahidur2007/HyperNotch/blob/main/PRIVACY.md")
         })
         about.add(hig.nav("Source code", R.drawable.ic_code, Hig.Tile.BLACK) {
-            web("https://github.com/sahidur2007/my-dynamic-island")
+            web("https://github.com/sahidur2007/HyperNotch")
         })
     }
 

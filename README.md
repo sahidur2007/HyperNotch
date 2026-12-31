@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sahidur2007/my-dynamic-island/releases/latest">
-    <img src="https://img.shields.io/github/v/release/sahidur2007/my-dynamic-island?style=for-the-badge&color=30D158&label=Release" alt="Latest Release" />
+  <a href="https://github.com/sahidur2007/HyperNotch/releases/latest">
+    <img src="https://img.shields.io/github/v/release/sahidur2007/HyperNotch?style=for-the-badge&color=30D158&label=Release" alt="Latest Release" />
   </a>
   <img src="https://img.shields.io/badge/Version-1.0%20Begining-0A84FF?style=for-the-badge" alt="Version 1.0 Begining" />
   <img src="https://img.shields.io/badge/Android-12%2B%20(API%2031)-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 12+" />
@@ -32,7 +32,7 @@
 
 ## Download & Install
 
-Grab the latest signed APK directly from **[GitHub Releases](https://github.com/sahidur2007/my-dynamic-island/releases/latest)**.
+Grab the latest signed APK directly from **[GitHub Releases](https://github.com/sahidur2007/HyperNotch/releases/latest)**.
 
 - **Package ID:** `com.sr.dynamicisland` (Android 12+ / API 31+)
 - **Current Version:** `1.0 Begining`
