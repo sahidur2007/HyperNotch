@@ -63,6 +63,8 @@ import kotlin.math.roundToInt
 class IslandOverlay(
     base: Context,
     private val prefs: Prefs,
+    /** Samples the live status-bar background color (only called when hideStatusBarPopup is on). */
+    private val sampleStatusBarColor: ((Int?) -> Unit) -> Unit = { it(null) },
     /** Runs an AccessibilityService global action (screenshot, lock, recents…). */
     private val globalAction: (Int) -> Boolean,
 ) : ContentBinder.Host {
@@ -763,6 +765,17 @@ class IslandOverlay(
     /** Colour, transparency and optional accent outline chosen in settings. */
     override val palette get() = Themes.byId(prefs.theme)
 
+    private var sampledBarColor: Int? = null
+    private var lastSampleAt = 0L
+
+    private fun applyMaskColor(color: Int) {
+        val rgb = color and 0x00FFFFFF
+        statusBarMask.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf((0xFF shl 24) or rgb, (0xEC shl 24) or rgb, rgb),
+        )
+    }
+
     private fun updateStatusBarMask(show: Boolean) {
         statusBarMask.animate().cancel()
         if (!show) {
@@ -774,23 +787,28 @@ class IslandOverlay(
             return
         }
         val sysNight = (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-        val baseRgb = when {
-            palette.id == "light" -> 0x00F2F2F7
-            sysNight -> palette.bg and 0x00FFFFFF
-            else -> 0x00FFFFFF
+        val fallback = when {
+            palette.id == "light" -> 0xFFF2F2F7.toInt()
+            sysNight -> palette.bg
+            else -> 0xFFFFFFFF.toInt()
         }
-        val solid = (0xF2 shl 24) or baseRgb
-        val mid = (0xD0 shl 24) or baseRgb
-        val clear = baseRgb
-        statusBarMask.background = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(solid, mid, clear),
-        )
+        applyMaskColor(sampledBarColor ?: fallback)
         (statusBarMask.layoutParams as? FrameLayout.LayoutParams)?.height = geo.compactH + dp(12)
         statusBarMask.requestLayout()
         statusBarMask.isVisible = true
         val dur = if (reducedMotion()) 0L else (240 / prefs.animSpeed).roundToInt().toLong()
         statusBarMask.animate().alpha(1f).setDuration(dur).start()
+
+        val now = System.currentTimeMillis()
+        if (now - lastSampleAt > 1100L) {
+            lastSampleAt = now
+            sampleStatusBarColor { liveColor ->
+                if (liveColor != null && prefs.hideStatusBarPopup && mode == Mode.EXPANDED) {
+                    sampledBarColor = liveColor
+                    applyMaskColor(liveColor)
+                }
+            }
+        }
     }
 
     private fun applyLook(a: IslandActivity?, idle: Boolean = false, ringOnly: Boolean = false) {

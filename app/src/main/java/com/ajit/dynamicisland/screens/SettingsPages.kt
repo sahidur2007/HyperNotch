@@ -74,7 +74,7 @@ class SettingsPages(private val a: AppCompatActivity, private val hig: Hig, priv
             })
         }
         sw(pop, "Larger text in pop-ups", Prefs.POPUP_LARGE_TEXT, false)
-        sw(pop, "Hide status bar on popup", Prefs.HIDE_STATUS_BAR_POPUP, false, "Fades a matching bar over status bar icons while a popup is open (no screen reading)")
+        sw(pop, "Hide status bar on popup", Prefs.HIDE_STATUS_BAR_POPUP, false, "Samples the live status-bar edge color when a popup opens and fades a matching bar over icons")
         val fit = hig.section(column, "Invisible at rest",
             "With nothing running, the island shrinks to exactly your camera hole. Turn on Calibrate (the hole turns red), line it up with the sliders, then turn Calibrate off.")
         sw(fit, "Calibrate", Prefs.CALIBRATE, false, "Show the resting island in red")
